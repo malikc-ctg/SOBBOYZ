@@ -18,7 +18,9 @@ import {
   PhoneCall,
   Eye,
   AlertTriangle,
-  GitMerge
+  GitMerge,
+  ListFilter,
+  Clock
 } from 'lucide-react';
 import { toast } from 'sonner';
 import FollowupStrip from './followups/FollowupStrip';
@@ -152,6 +154,9 @@ export default function SalesKanbanBoard({
   const [activeSectorFilter, setActiveSectorFilter] = useState('all');
   const [isSectorDropdownOpen, setIsSectorDropdownOpen] = useState(false);
   const sectorDropdownRef = useRef(null);
+  const [noAnswerFilter, setNoAnswerFilter] = useState('default');
+  const [isNoAnswerMenuOpen, setIsNoAnswerMenuOpen] = useState(false);
+  const noAnswerMenuRef = useRef(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [draggedContactId, setDraggedContactId] = useState(null);
   const [dragOverColumn, setDragOverColumn] = useState(null);
@@ -192,12 +197,15 @@ export default function SalesKanbanBoard({
       if (sectorDropdownRef.current && !sectorDropdownRef.current.contains(event.target)) {
         setIsSectorDropdownOpen(false);
       }
+      if (noAnswerMenuRef.current && !noAnswerMenuRef.current.contains(event.target)) {
+        setIsNoAnswerMenuOpen(false);
+      }
     }
-    if (isSectorDropdownOpen) {
+    if (isSectorDropdownOpen || isNoAnswerMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       return () => document.removeEventListener('mousedown', handleClickOutside);
     }
-  }, [isSectorDropdownOpen]);
+  }, [isSectorDropdownOpen, isNoAnswerMenuOpen]);
 
   // Dynamically resolve sectors: combine predefined SECTORS with any new sectors present in loaded contacts
   const allAvailableSectors = useMemo(() => {
@@ -493,6 +501,27 @@ export default function SalesKanbanBoard({
 
   const activeStages = boardView === 'followups' ? FOLLOWUP_STAGES : STAGES;
 
+  const getSittingTimestamp = (contact) => {
+    const raw = contact?.last_contacted_at || contact?.updated_at || contact?.created_at;
+    if (!raw) return 0;
+    const ts = new Date(raw).getTime();
+    return Number.isNaN(ts) ? 0 : ts;
+  };
+
+  const getSittingDays = (contact) => {
+    const ts = getSittingTimestamp(contact);
+    if (!ts) return Infinity;
+    return (Date.now() - ts) / (1000 * 60 * 60 * 24);
+  };
+
+  const NO_ANSWER_FILTER_OPTIONS = [
+    { key: 'default', label: 'Default order', shortLabel: 'All' },
+    { key: 'oldest_first', label: 'Oldest sitting first', shortLabel: 'Oldest first' },
+    { key: 'sitting_3d', label: 'Sitting 3+ days', shortLabel: '3+ days' },
+    { key: 'sitting_7d', label: 'Sitting 7+ days', shortLabel: '7+ days' },
+    { key: 'sitting_14d', label: 'Sitting 14+ days', shortLabel: '14+ days' },
+  ];
+
   const getColLeads = (colKey) => {
     if (boardView === 'followups') {
       return filteredContacts.filter(c => {
@@ -515,12 +544,27 @@ export default function SalesKanbanBoard({
       });
     }
 
-    return filteredContacts.filter(c => {
+    const baseLeads = filteredContacts.filter(c => {
       const s = (c.status || 'new').toLowerCase();
       if (colKey === 'no_answer') return s === 'no_answer' || s === 'no_answers' || s === 'unreachable' || s === 'voicemail' || s === 'left_voicemail';
       if (colKey === 'contacted') return s === 'contacted' || s === 'convo';
       return s === colKey;
     });
+
+    if (colKey === 'no_answer' && noAnswerFilter !== 'default') {
+      let result = [...baseLeads];
+      if (noAnswerFilter === 'sitting_3d') {
+        result = result.filter(c => getSittingDays(c) >= 3);
+      } else if (noAnswerFilter === 'sitting_7d') {
+        result = result.filter(c => getSittingDays(c) >= 7);
+      } else if (noAnswerFilter === 'sitting_14d') {
+        result = result.filter(c => getSittingDays(c) >= 14);
+      }
+      result.sort((a, b) => getSittingTimestamp(a) - getSittingTimestamp(b));
+      return result;
+    }
+
+    return baseLeads;
   };
 
   return (
@@ -977,28 +1021,86 @@ export default function SalesKanbanBoard({
                 >
                   {/* Column Header */}
                   <div className="p-3.5 border-b border-slate-800/80 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <div
-                        className="w-2.5 h-2.5 rounded-full"
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: col.color || '#3b82f6' }}
                       />
-                      <span className="text-xs font-black uppercase tracking-wider text-slate-200">
+                      <span className="text-xs font-black uppercase tracking-wider text-slate-200 truncate">
                         {col.label}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-slate-900 border border-slate-800 text-slate-300">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-slate-900 border border-slate-800 text-slate-300 shrink-0">
                         {colLeads.length}
                       </span>
+                      {colKey === 'no_answer' && boardView === 'pipeline' && noAnswerFilter !== 'default' && (
+                        <button
+                          type="button"
+                          onClick={() => setNoAnswerFilter('default')}
+                          className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 flex items-center gap-1 transition cursor-pointer shrink-0"
+                          title="Clear stale leads filter"
+                        >
+                          <span>{NO_ANSWER_FILTER_OPTIONS.find(o => o.key === noAnswerFilter)?.shortLabel}</span>
+                          <X size={10} />
+                        </button>
+                      )}
                     </div>
 
-                    {onOpenAddLead && boardView === 'pipeline' && (
+                    {onOpenAddLead && boardView === 'pipeline' && colKey === 'new' && (
                       <button
                         type="button"
                         onClick={() => onOpenAddLead(colKey)}
-                        className="p-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition cursor-pointer"
+                        className="p-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition cursor-pointer shrink-0"
                         title={`Add lead directly to ${col.label}`}
                       >
                         <Plus size={13} />
                       </button>
+                    )}
+
+                    {boardView === 'pipeline' && colKey === 'no_answer' && (
+                      <div className="relative shrink-0" ref={noAnswerMenuRef}>
+                        <button
+                          type="button"
+                          onClick={() => setIsNoAnswerMenuOpen(prev => !prev)}
+                          className={`p-1 rounded-lg border transition cursor-pointer ${
+                            noAnswerFilter !== 'default' || isNoAnswerMenuOpen
+                              ? 'bg-amber-500/20 text-amber-300 border-amber-500/50 hover:bg-amber-500/30'
+                              : 'bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-white border-slate-800'
+                          }`}
+                          title="Sort or filter stale No Answer leads"
+                        >
+                          <ListFilter size={13} />
+                        </button>
+
+                        {isNoAnswerMenuOpen && (
+                          <div className="absolute right-0 top-full mt-1.5 w-52 rounded-xl bg-slate-950 border border-slate-800 shadow-2xl p-1.5 z-50 space-y-0.5 animate-in fade-in zoom-in-95 duration-100">
+                            <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800/80 mb-1">
+                              <Clock size={11} className="text-amber-400" />
+                              <span>Sitting Time Filter</span>
+                            </div>
+                            {NO_ANSWER_FILTER_OPTIONS.map(opt => {
+                              const isSelected = noAnswerFilter === opt.key;
+                              return (
+                                <button
+                                  key={opt.key}
+                                  type="button"
+                                  onClick={() => {
+                                    setNoAnswerFilter(opt.key);
+                                    setIsNoAnswerMenuOpen(false);
+                                  }}
+                                  className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
+                                    isSelected
+                                      ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40 font-bold'
+                                      : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                                  }`}
+                                >
+                                  <span>{opt.label}</span>
+                                  {isSelected && <Check size={12} className="text-amber-400 shrink-0" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
 
