@@ -157,6 +157,9 @@ export default function SalesKanbanBoard({
   const [noAnswerFilter, setNoAnswerFilter] = useState('default');
   const [isNoAnswerMenuOpen, setIsNoAnswerMenuOpen] = useState(false);
   const noAnswerMenuRef = useRef(null);
+  const [colTouchFilter, setColTouchFilter] = useState({ contacted: 'team', info_sent: 'team' });
+  const [openTouchMenuCol, setOpenTouchMenuCol] = useState(null);
+  const touchMenuRefs = useRef({});
   const [searchQuery, setSearchQuery] = useState('');
   const [draggedContactId, setDraggedContactId] = useState(null);
   const [dragOverColumn, setDragOverColumn] = useState(null);
@@ -200,12 +203,18 @@ export default function SalesKanbanBoard({
       if (noAnswerMenuRef.current && !noAnswerMenuRef.current.contains(event.target)) {
         setIsNoAnswerMenuOpen(false);
       }
+      if (openTouchMenuCol) {
+        const refEl = touchMenuRefs.current[openTouchMenuCol];
+        if (refEl && !refEl.contains(event.target)) {
+          setOpenTouchMenuCol(null);
+        }
+      }
     }
-    if (isSectorDropdownOpen || isNoAnswerMenuOpen) {
+    if (isSectorDropdownOpen || isNoAnswerMenuOpen || openTouchMenuCol) {
       document.addEventListener('mousedown', handleClickOutside);
       return () => document.removeEventListener('mousedown', handleClickOutside);
     }
-  }, [isSectorDropdownOpen, isNoAnswerMenuOpen]);
+  }, [isSectorDropdownOpen, isNoAnswerMenuOpen, openTouchMenuCol]);
 
   // Dynamically resolve sectors: combine predefined SECTORS with any new sectors present in loaded contacts
   const allAvailableSectors = useMemo(() => {
@@ -522,6 +531,39 @@ export default function SalesKanbanBoard({
     { key: 'sitting_14d', label: 'Sitting 14+ days', shortLabel: '14+ days' },
   ];
 
+  const TOUCH_FILTER_OPTIONS = [
+    { key: 'team', label: 'Team', shortLabel: 'Team', icon: Users },
+    { key: 'me', label: 'Me', shortLabel: 'Me', icon: User },
+  ];
+
+  const isLeadLastTouchedByMe = (contact) => {
+    const myNormName = normalizeRepName(activeRepName || user?.full_name || '').toLowerCase();
+    const myFirstName = myNormName.split(' ')[0];
+    const myUserId = user?.id ? String(user.id) : null;
+
+    // 1. Check most recent direct call log or contact.last_rep_name
+    const lastCall = contact?.call_logs?.[0];
+    const rawLastRep = lastCall?.rep_name || contact?.last_rep_name || contact?.rep_name || null;
+
+    if (rawLastRep) {
+      const touchNormName = normalizeRepName(rawLastRep).toLowerCase();
+      if (myNormName && touchNormName === myNormName) return true;
+      if (myFirstName && myFirstName.length > 2 && touchNormName.split(' ')[0] === myFirstName) return true;
+      if (myUserId && lastCall?.rep_id && String(lastCall.rep_id) === myUserId) return true;
+      return false;
+    }
+
+    // 2. Fallback to follow-up task / enrollment owner or lead assignment if no call log rep name exists
+    if (myUserId) {
+      const fData = followupsByLeadId?.[contact?.id];
+      if (fData?.nextTask?.assigned_rep_id && String(fData.nextTask.assigned_rep_id) === myUserId) return true;
+      if (fData?.enrollments?.some(e => e.owner_rep_id && String(e.owner_rep_id) === myUserId)) return true;
+      if (contact?.assigned_to && String(contact.assigned_to) === myUserId) return true;
+    }
+
+    return false;
+  };
+
   const getColLeads = (colKey) => {
     if (boardView === 'followups') {
       return filteredContacts.filter(c => {
@@ -562,6 +604,10 @@ export default function SalesKanbanBoard({
       }
       result.sort((a, b) => getSittingTimestamp(a) - getSittingTimestamp(b));
       return result;
+    }
+
+    if ((colKey === 'contacted' || colKey === 'info_sent') && colTouchFilter[colKey] === 'me') {
+      return baseLeads.filter(c => isLeadLastTouchedByMe(c));
     }
 
     return baseLeads;
@@ -1043,6 +1089,17 @@ export default function SalesKanbanBoard({
                           <X size={10} />
                         </button>
                       )}
+                      {(colKey === 'contacted' || colKey === 'info_sent') && boardView === 'pipeline' && colTouchFilter[colKey] === 'me' && (
+                        <button
+                          type="button"
+                          onClick={() => setColTouchFilter(prev => ({ ...prev, [colKey]: 'team' }))}
+                          className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/40 hover:bg-blue-500/25 flex items-center gap-1 transition cursor-pointer shrink-0"
+                          title="Reset to Team view"
+                        >
+                          <span>Me</span>
+                          <X size={10} />
+                        </button>
+                      )}
                     </div>
 
                     {onOpenAddLead && boardView === 'pipeline' && colKey === 'new' && (
@@ -1095,6 +1152,60 @@ export default function SalesKanbanBoard({
                                 >
                                   <span>{opt.label}</span>
                                   {isSelected && <Check size={12} className="text-amber-400 shrink-0" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {boardView === 'pipeline' && (colKey === 'contacted' || colKey === 'info_sent') && (
+                      <div
+                        className="relative shrink-0"
+                        ref={el => { touchMenuRefs.current[colKey] = el; }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setOpenTouchMenuCol(prev => (prev === colKey ? null : colKey))}
+                          className={`p-1 rounded-lg border transition cursor-pointer ${
+                            colTouchFilter[colKey] === 'me' || openTouchMenuCol === colKey
+                              ? 'bg-blue-500/20 text-blue-300 border-blue-500/50 hover:bg-blue-500/30'
+                              : 'bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-white border-slate-800'
+                          }`}
+                          title={`Filter ${col.label} by last touched rep (Team / Me)`}
+                        >
+                          <ListFilter size={13} />
+                        </button>
+
+                        {openTouchMenuCol === colKey && (
+                          <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl bg-slate-950 border border-slate-800 shadow-2xl p-1.5 z-50 space-y-0.5 animate-in fade-in zoom-in-95 duration-100">
+                            <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800/80 mb-1">
+                              <Users size={11} className="text-blue-400" />
+                              <span>Last Touched By</span>
+                            </div>
+                            {TOUCH_FILTER_OPTIONS.map(opt => {
+                              const isSelected = (colTouchFilter[colKey] || 'team') === opt.key;
+                              const OptIcon = opt.icon;
+                              return (
+                                <button
+                                  key={opt.key}
+                                  type="button"
+                                  onClick={() => {
+                                    setColTouchFilter(prev => ({ ...prev, [colKey]: opt.key }));
+                                    setOpenTouchMenuCol(null);
+                                  }}
+                                  className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
+                                    isSelected
+                                      ? 'bg-blue-500/20 text-blue-200 border border-blue-500/40 font-bold'
+                                      : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-1.5">
+                                    <OptIcon size={12} className={isSelected ? 'text-blue-400' : 'text-slate-400'} />
+                                    <span>{opt.label}</span>
+                                  </span>
+                                  {isSelected && <Check size={12} className="text-blue-400 shrink-0" />}
                                 </button>
                               );
                             })}
