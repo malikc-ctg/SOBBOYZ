@@ -33,6 +33,8 @@ export interface LeadRecon {
   sources: string[];
   scoped_at: string;
   model: string;
+  degraded?: boolean;
+  ai_error?: string;
 }
 
 const FREE_EMAIL_DOMAINS = new Set([
@@ -399,15 +401,39 @@ async function executeLeadRecon(
     .filter(Boolean)
     .join('\n');
 
-  const claudeRes = await callClaudeSonnet({
-    model: 'claude-haiku-4-5',
-    systemPrompt: RECON_SYSTEM_PROMPT,
-    userPrompt,
-    maxTokens: 1200,
-    enableWebSearch: false,
-  });
+  // If Claude is unavailable (bad key, outage, rate limit), fall back to a CRM-only
+  // Whisper Card so reps can still dial. Fallback results are NOT cached.
+  let claudeRes: Awaited<ReturnType<typeof callClaudeSonnet>> = { text: '{}' };
+  let aiError: string | null = null;
+  try {
+    claudeRes = await callClaudeSonnet({
+      model: 'claude-haiku-4-5',
+      systemPrompt: RECON_SYSTEM_PROMPT,
+      userPrompt,
+      maxTokens: 1200,
+      enableWebSearch: false,
+    });
+  } catch (err: any) {
+    aiError = err?.message || 'Claude request failed';
+    console.error('[recon] Claude call failed, using CRM-only fallback:', aiError);
+  }
 
-  const parsed = extractJsonFromClaude<Partial<LeadRecon>>(claudeRes.text);
+  let parsed: Partial<LeadRecon> = {};
+  try {
+    parsed = extractJsonFromClaude<Partial<LeadRecon>>(claudeRes.text) || {};
+  } catch (err: any) {
+    aiError = aiError || `Could not parse Claude response: ${err?.message || err}`;
+    parsed = {};
+  }
+  if (siblingRecon && !parsed.company_summary) {
+    parsed = {
+      company_summary: siblingRecon.company_summary,
+      build_specialty: siblingRecon.build_specialty,
+      notable_projects: siblingRecon.notable_projects,
+      service_cities: siblingRecon.service_cities,
+      ...parsed,
+    };
+  }
   const citationUrls = (claudeRes.citations || []).map((c) => c.url!).filter(Boolean);
   const allSources = Array.from(
     new Set([...fetchedUrls, ...citationUrls, ...(intel.linkedin ? [intel.linkedin] : [])])
@@ -480,8 +506,14 @@ async function executeLeadRecon(
       : undefined,
     sources: allSources,
     scoped_at: new Date().toISOString(),
-    model: CLAUDE_MODEL,
+    model: aiError ? 'crm-fallback' : CLAUDE_MODEL,
+    ...(aiError ? { degraded: true, ai_error: aiError } : {}),
   };
+
+  if (aiError) {
+    // Don't cache degraded results so a real AI recon runs once the key is fixed.
+    return recon;
+  }
 
   // Persist into leads.notes JSON so it's cached for future emails and visible in LeadDossierModal
   const updatedIntel = {

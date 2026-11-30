@@ -146,6 +146,10 @@ export async function callClaudeSonnet(options: ClaudeCallOptions): Promise<Clau
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
+    if (res.status === 401 || res.status === 403) {
+      // Drop cached secrets so a rotated key in SYSTEM_CONFIG is picked up without a restart.
+      cachedSystemConfig = null;
+    }
     throw new Error(`Claude API error (${res.status}): ${errText}`);
   }
 

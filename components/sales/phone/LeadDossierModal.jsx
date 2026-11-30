@@ -420,6 +420,7 @@ export default function LeadDossierModal({
   // Claude Sonnet 5.5 Website & LinkedIn Recon + Pre-Call Whisper Card State
   const [aiRecon, setAiRecon] = useState(contact?.ai_recon || null);
   const [isScopingRecon, setIsScopingRecon] = useState(false);
+  const [reconError, setReconError] = useState(null);
 
   // Synchronize state when selected contact updates
   useEffect(() => {
@@ -437,6 +438,7 @@ export default function LeadDossierModal({
       setEditValue(contact.estimated_value || '2500');
       setIsEditingLiveNote(false);
       setAiRecon(contact.ai_recon || null);
+      setReconError(null);
 
       if (!contact.ai_recon && contact.id) {
         fetch(`/api/sales/followups/ai-draft?leadId=${contact.id}`)
@@ -625,6 +627,7 @@ export default function LeadDossierModal({
   async function handleScopeWebsiteAndLinkedin(forceRefresh = false) {
     if (!contact?.id || isScopingRecon) return;
     setIsScopingRecon(true);
+    setReconError(null);
     try {
       const res = await fetch('/api/sales/followups/ai-draft', {
         method: 'POST',
@@ -635,13 +638,21 @@ export default function LeadDossierModal({
           forceReconRefresh: forceRefresh,
         }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (res.ok && json.recon) {
         setAiRecon(json.recon);
+        if (json.recon.degraded) {
+          setReconError(
+            `AI unavailable, showing CRM-only card. ${String(json.recon.ai_error || '').slice(0, 160)}`
+          );
+        }
         if (onTriggerRefresh) onTriggerRefresh();
+      } else {
+        setReconError(json?.error || `Recon failed (HTTP ${res.status})`);
       }
     } catch (err) {
       console.error('[LeadDossierModal] Recon error:', err);
+      setReconError(err?.message || 'Recon request failed');
     } finally {
       setIsScopingRecon(false);
     }
@@ -1347,6 +1358,12 @@ export default function LeadDossierModal({
                 </span>
               </button>
             </div>
+
+            {reconError && (
+              <div className="p-2 rounded-lg bg-red-950/60 border border-red-700/50 text-red-200 text-[11px] leading-snug">
+                {reconError}
+              </div>
+            )}
 
             {aiRecon ? (
               <div className="space-y-2.5 text-xs">
