@@ -971,7 +971,7 @@ export default function PhoneTab({ user, repName, repTitle, isActive }) {
     const notes = capture?.notes || (outcomeKey === 'STATUS_MOVE' ? `Pipeline status moved to ${explicitStatus}` : `Outcome: ${outcomeKey}`);
     const callbackTime = capture?.callbackTime || null;
     const saleDetails = capture?.saleDetails || null;
-    const duration = capture?.durationSeconds || (outcomeKey === 'CONVO' ? 60 : outcomeKey === 'VOICEMAIL' ? 25 : outcomeKey === 'STATUS_MOVE' ? 15 : 0);
+    const duration = capture?.durationSeconds || (outcomeKey === 'CONVO' ? 60 : outcomeKey === 'NOT_INTERESTED' ? 30 : outcomeKey === 'VOICEMAIL' ? 25 : outcomeKey === 'STATUS_MOVE' ? 15 : 0);
 
     try {
       const res = await logCallEvent({

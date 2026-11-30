@@ -539,6 +539,8 @@ export default function RepStatsView({ onOpenDossier, initialRep = 'all' }) {
                     outcomeColor = 'bg-amber-950/80 text-amber-300 border-amber-800/80';
                   } else if (c.outcome_type === 'CALLBACK') {
                     outcomeColor = 'bg-violet-950/80 text-violet-300 border-violet-800/80';
+                  } else if (c.outcome_type === 'NOT_INTERESTED') {
+                    outcomeColor = 'bg-rose-950/80 text-rose-300 border-rose-800/80';
                   }
 
                   const timeStr = c.created_at

@@ -150,7 +150,7 @@ export function SalesCallLogsTab() {
 
     calls.forEach((c) => {
       const out = (c.outcome_type || '').toUpperCase();
-      if (['CONVO', 'INFO_SENT', 'WALKTHROUGH', 'CALLBACK', 'JOB_WON', 'SALE'].includes(out)) {
+      if (['CONVO', 'CONNECTED', 'INFO_SENT', 'SEND_QUOTE', 'QUOTE_SENT', 'WALKTHROUGH', 'WALKTHROUGH_BOOKED', 'CALLBACK', 'JOB_WON', 'SALE', 'WON', 'VENDOR_LIST', 'NOT_INTERESTED', 'GATEKEEPER'].includes(out)) {
         connects++;
       }
       if (out === 'INFO_SENT' || out === 'SEND_QUOTE') infoSent++;
