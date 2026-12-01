@@ -129,8 +129,8 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/booking" className="hover:text-white transition-colors">
-                  Customer Portal
+                <Link href="/#quote" className="hover:text-white transition-colors">
+                  Get a Quote
                 </Link>
               </li>
               <li>
@@ -155,7 +155,7 @@ export function Footer() {
 
         {/* Footer bottom details */}
         <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-white/30">
-          <p>&copy; {new Date().getFullYear()} Sea of Blue. All rights reserved.</p>
+          <p>&copy; 2026 Sea of Blue Inc. All rights reserved.</p>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-white/60 transition-colors">
               Privacy Policy

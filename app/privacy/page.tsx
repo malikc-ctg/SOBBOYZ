@@ -1,8 +1,35 @@
 import Link from 'next/link';
+import type { Metadata, Viewport } from 'next';
+import { company, showEmail } from '@/content/site';
 
-export const metadata = {
-  title: 'Privacy Policy — Sea of Blue',
-  description: 'Sea of Blue residential cleaning operations platform Privacy Policy.',
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#0A2E4E',
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL(company.siteUrl),
+  title: 'Privacy Policy | Sea of Blue',
+  description: 'Privacy Policy for Sea of Blue cleaning and facility services in Ontario.',
+  alternates: {
+    canonical: `${company.siteUrl}/privacy`,
+  },
+  openGraph: {
+    title: 'Privacy Policy | Sea of Blue',
+    description: 'Privacy Policy for Sea of Blue cleaning and facility services in Ontario.',
+    url: `${company.siteUrl}/privacy`,
+    siteName: company.name,
+    locale: 'en_CA',
+    type: 'website',
+    images: [{ url: company.logo, alt: company.name }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Privacy Policy | Sea of Blue',
+    description: 'Privacy Policy for Sea of Blue cleaning and facility services in Ontario.',
+    images: [company.logo],
+  },
 };
 
 export default function PrivacyPolicyPage() {
@@ -46,7 +73,7 @@ export default function PrivacyPolicyPage() {
             <section className="space-y-4">
               <h2 className="text-white text-xl font-bold tracking-tight">1. Introduction</h2>
               <p>
-                Welcome to Sea of Blue (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;). We are committed to protecting your privacy and ensuring a secure experience when you visit our website at <code className="text-white bg-white/5 px-1.5 py-0.5 rounded">seaofblue.app</code> and use our residential cleaning dispatch and operations platform (the &quot;Service&quot;).
+                Welcome to Sea of Blue (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;). We are committed to protecting your privacy and ensuring a secure experience when you visit our website at <code className="text-white bg-white/5 px-1.5 py-0.5 rounded">seaofblue.ca</code> and use our cleaning and facility services (the &quot;Service&quot;).
               </p>
               <p>
                 This Privacy Policy explains how we collect, use, process, disclose, and safeguard your personal information. By accessing or using our Service, you agree to the collection and use of information in accordance with this policy.
@@ -106,7 +133,7 @@ export default function PrivacyPolicyPage() {
                 We retain your information for as long as your account is active, or as needed to provide you the Service. We employ administrative, technical, and physical security measures designed to protect your personal data from unauthorized access, loss, alteration, or disclosure.
               </p>
               <p>
-                However, please note that no method of transmission over the Internet or method of electronic storage is 100% secure, and we cannot guarantee absolute data security.
+                However, please note that no method of transmission over the Internet or method of electronic storage is completely secure, and we cannot guarantee absolute data security.
               </p>
             </section>
 
@@ -128,7 +155,12 @@ export default function PrivacyPolicyPage() {
               <h2 className="text-white text-xl font-bold tracking-tight">8. Contact Us</h2>
               <p>If you have any questions or concerns regarding this Privacy Policy, please reach out to us:</p>
               <p className="text-white/95">
-                Email: <a href="mailto:info@seaofblue.app" className="underline hover:text-white transition-colors">info@seaofblue.app</a>
+                Phone: <a href={company.phoneTel} className="underline hover:text-white transition-colors">{company.phoneDisplay}</a>
+                {showEmail() && (
+                  <>
+                    {' · '}Email: <a href={`mailto:${company.email}`} className="underline hover:text-white transition-colors">{company.email}</a>
+                  </>
+                )}
               </p>
             </section>
           </div>
@@ -138,7 +170,7 @@ export default function PrivacyPolicyPage() {
       {/* Footer */}
       <footer className="border-t border-white/5 py-8 bg-[#010A14] text-xs text-white/30 text-center relative z-10">
         <div className="container max-w-5xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p>&copy; {new Date().getFullYear()} Sea of Blue. All rights reserved.</p>
+          <p>&copy; 2026 Sea of Blue Inc. All rights reserved.</p>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-white/60 transition-colors">
               Privacy Policy

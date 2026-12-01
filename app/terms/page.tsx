@@ -1,8 +1,35 @@
 import Link from 'next/link';
+import type { Metadata, Viewport } from 'next';
+import { company, showEmail } from '@/content/site';
 
-export const metadata = {
-  title: 'Terms of Service — Sea of Blue',
-  description: 'Sea of Blue residential cleaning operations platform Terms of Service.',
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#0A2E4E',
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL(company.siteUrl),
+  title: 'Terms of Service | Sea of Blue',
+  description: 'Terms of Service for Sea of Blue cleaning and facility services in Ontario.',
+  alternates: {
+    canonical: `${company.siteUrl}/terms`,
+  },
+  openGraph: {
+    title: 'Terms of Service | Sea of Blue',
+    description: 'Terms of Service for Sea of Blue cleaning and facility services in Ontario.',
+    url: `${company.siteUrl}/terms`,
+    siteName: company.name,
+    locale: 'en_CA',
+    type: 'website',
+    images: [{ url: company.logo, alt: company.name }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Terms of Service | Sea of Blue',
+    description: 'Terms of Service for Sea of Blue cleaning and facility services in Ontario.',
+    images: [company.logo],
+  },
 };
 
 export default function TermsOfServicePage() {
@@ -46,7 +73,7 @@ export default function TermsOfServicePage() {
             <section className="space-y-4">
               <h2 className="text-white text-xl font-bold tracking-tight">1. Acceptance of Terms</h2>
               <p>
-                By accessing, browsing, or using the website <code className="text-white bg-white/5 px-1.5 py-0.5 rounded">seaofblue.app</code> and our residential cleaning dispatch and operations platform (the &quot;Platform&quot; or &quot;Services&quot;), you agree to be bound by these Terms of Service (the &quot;Terms&quot;) and all applicable laws and regulations in the province of Ontario, Canada.
+                By accessing, browsing, or using the website <code className="text-white bg-white/5 px-1.5 py-0.5 rounded">seaofblue.ca</code> and our cleaning and facility services (the &quot;Platform&quot; or &quot;Services&quot;), you agree to be bound by these Terms of Service (the &quot;Terms&quot;) and all applicable laws and regulations in the province of Ontario, Canada.
               </p>
               <p>
                 If you do not agree to these Terms, please do not use the Platform. We reserve the right to amend, suspend, or terminate these Terms or your access to the Services at any time.
@@ -117,9 +144,14 @@ export default function TermsOfServicePage() {
 
             <section className="space-y-4 border-t border-white/10 pt-8">
               <h2 className="text-white text-xl font-bold tracking-tight">8. Contact Us</h2>
-              <p>If you have any questions about these Terms of Service, please contact our legal counsel:</p>
+              <p>If you have any questions about these Terms of Service, please contact us:</p>
               <p className="text-white/95">
-                Email: <a href="mailto:info@seaofblue.app" className="underline hover:text-white transition-colors">info@seaofblue.app</a>
+                Phone: <a href={company.phoneTel} className="underline hover:text-white transition-colors">{company.phoneDisplay}</a>
+                {showEmail() && (
+                  <>
+                    {' · '}Email: <a href={`mailto:${company.email}`} className="underline hover:text-white transition-colors">{company.email}</a>
+                  </>
+                )}
               </p>
             </section>
           </div>
@@ -129,7 +161,7 @@ export default function TermsOfServicePage() {
       {/* Footer */}
       <footer className="border-t border-white/5 py-8 bg-[#010A14] text-xs text-white/30 text-center relative z-10">
         <div className="container max-w-5xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p>&copy; {new Date().getFullYear()} Sea of Blue. All rights reserved.</p>
+          <p>&copy; 2026 Sea of Blue Inc. All rights reserved.</p>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-white/60 transition-colors">
               Privacy Policy
