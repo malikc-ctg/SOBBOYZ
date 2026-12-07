@@ -54,26 +54,44 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const contactId = searchParams.get('contact_id');
     const company = searchParams.get('company');
+    const isLite = searchParams.get('lite') === '1' || searchParams.get('lite') === 'true';
 
-    let query = supabase
-      .from('events')
-      .select('*')
-      .eq('type', 'PHONE_CALL')
-      .order('created_at', { ascending: false });
+    // Paginate through all matching PHONE_CALL events so Supabase's 1,000-row
+    // PostgREST default cap never silently truncates rep stats or shift history.
+    const PAGE_SIZE = 1000;
+    const MAX_ROWS = 50000;
+    const events: any[] = [];
+    let offset = 0;
 
-    if (contactId) {
-      const rawContactId = String(contactId).replace(/^lead_/, '');
-      query = query.filter('payload->>contact_id', 'eq', rawContactId);
+    while (offset < MAX_ROWS) {
+      let query = supabase
+        .from('events')
+        .select('event_id, created_at, rep_id, payload')
+        .eq('type', 'PHONE_CALL')
+        .order('created_at', { ascending: false })
+        .range(offset, offset + PAGE_SIZE - 1);
+
+      if (contactId) {
+        const rawContactId = String(contactId).replace(/^lead_/, '');
+        query = query.filter('payload->>contact_id', 'eq', rawContactId);
+      }
+
+      const { data: batch, error } = await query;
+
+      if (error) {
+        console.error('[API /api/sales/calls] GET error:', error);
+        return NextResponse.json({ error: error.message }, { status: 500 });
+      }
+
+      if (!batch || batch.length === 0) break;
+      events.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
+      offset += PAGE_SIZE;
     }
 
-    const { data: events, error } = await query;
+    const isFilteredSingleEntity = Boolean(contactId || company);
 
-    if (error) {
-      console.error('[API /api/sales/calls] GET error:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    let calls = (events || []).map((e: any) => {
+    let calls = events.map((e: any, index: number) => {
       let payload = e.payload;
       if (typeof payload === 'string') {
         try {
@@ -82,6 +100,9 @@ export async function GET(request: NextRequest) {
           payload = {};
         }
       }
+      // Keep full transcripts for single-contact/company dossiers and recent audit rows,
+      // but omit heavy transcripts on bulk stats/older rows to stay well under Vercel's 4.5 MB limit.
+      const includeTranscript = isFilteredSingleEntity || (!isLite && index < 200);
       return {
         event_id: e.event_id || e.id,
         created_at: e.created_at || payload.timestamp,
@@ -98,9 +119,9 @@ export async function GET(request: NextRequest) {
         notes: payload.notes || '',
         source: payload.source || 'manual',
         ai_summary: payload.ai_summary || null,
-        transcript: payload.transcript || null,
-        recording_url: payload.recording_url || null,
-        quo_call_id: payload.quo_call_id || null,
+        transcript: includeTranscript ? (payload.transcript || null) : null,
+        recording_url: isLite ? null : (payload.recording_url || null),
+        quo_call_id: isLite ? null : (payload.quo_call_id || null),
         timestamp: payload.timestamp || e.created_at,
         callback_time: payload.callback_time,
         sale_details: payload.sale_details,

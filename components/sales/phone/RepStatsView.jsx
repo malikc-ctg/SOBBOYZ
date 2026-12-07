@@ -74,15 +74,20 @@ export default function RepStatsView({ onOpenDossier, initialRep = 'all' }) {
 
   // Calculate current period label
   let periodLabel = 'Today (Live Shift)';
+  let repPeriodShortLabel = 'Today';
   if (selectedDate) {
     const shift = byDate.find(d => d.date === selectedDate);
     periodLabel = shift ? `Shift: ${shift.label}` : `Date: ${selectedDate}`;
+    repPeriodShortLabel = shift ? shift.label : selectedDate;
   } else if (selectedPeriod === 'yesterday') {
     periodLabel = 'Yesterday';
+    repPeriodShortLabel = 'Yesterday';
   } else if (selectedPeriod === 'week') {
     periodLabel = 'Past 7 Days';
+    repPeriodShortLabel = '7 Days';
   } else if (selectedPeriod === 'all') {
     periodLabel = 'All-Time';
+    repPeriodShortLabel = 'Today';
   }
 
   return (
@@ -333,9 +338,9 @@ export default function RepStatsView({ onOpenDossier, initialRep = 'all' }) {
                 {/* Rep Performance Stats Grid */}
                 <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-800/80 text-center">
                   <div className="bg-slate-950/60 p-2 rounded-lg border border-slate-800/50">
-                    <div className="text-xs text-slate-400">Today</div>
+                    <div className="text-xs text-slate-400 truncate">{repPeriodShortLabel}</div>
                     <div className="text-base font-black text-white font-mono mt-0.5">
-                      {rep.todayDials}
+                      {!selectedDate && selectedPeriod === 'all' ? rep.todayDials : (rep.periodDials ?? rep.todayDials)}
                     </div>
                     <div className="text-[9px] text-slate-500">dials</div>
                   </div>
@@ -351,17 +356,17 @@ export default function RepStatsView({ onOpenDossier, initialRep = 'all' }) {
                   <div className="bg-slate-950/60 p-2 rounded-lg border border-slate-800/50">
                     <div className="text-xs text-slate-400">Connect Rate</div>
                     <div className="text-base font-black text-emerald-400 font-mono mt-0.5">
-                      {rep.connectRate}%
+                      {rep.periodConnectRate ?? rep.connectRate}%
                     </div>
-                    <div className="text-[9px] text-slate-500">{rep.pickups} connects</div>
+                    <div className="text-[9px] text-slate-500">{rep.periodPickups ?? rep.pickups} connects</div>
                   </div>
                 </div>
 
                 {/* Conversion Badges */}
                 <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 mt-3 pt-2 border-t border-slate-800/40">
-                  <span>Walkthroughs: <strong className="text-purple-300">{rep.walkthroughs}</strong></span>
-                  <span>Quotes: <strong className="text-cyan-300">{rep.infoSent}</strong></span>
-                  <span>Deals Won: <strong className="text-emerald-300">{rep.jobsWon}</strong></span>
+                  <span>Walkthroughs: <strong className="text-purple-300">{rep.periodWalkthroughs ?? rep.walkthroughs}</strong></span>
+                  <span>Quotes: <strong className="text-cyan-300">{rep.periodInfoSent ?? rep.infoSent}</strong></span>
+                  <span>Deals Won: <strong className="text-emerald-300">{rep.periodJobsWon ?? rep.jobsWon}</strong></span>
                 </div>
               </div>
             );
