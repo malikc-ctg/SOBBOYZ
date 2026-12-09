@@ -488,9 +488,11 @@ export default function LeadImporterModal({ isOpen, onClose, onImportSuccess, ex
       <div
         className="phone-modal-content relative transition-all duration-200"
         style={{
-          maxWidth: 680,
+          maxWidth: 720,
           maxHeight: '90vh',
           overflowY: 'auto',
+          backgroundColor: '#001429',
+          borderColor: 'rgba(56, 97, 150, 0.35)',
           boxShadow: isModalDragging
             ? '0 0 0 2px rgba(59, 130, 246, 0.5), 0 20px 40px rgba(0, 0, 0, 0.9)'
             : undefined
@@ -498,19 +500,20 @@ export default function LeadImporterModal({ isOpen, onClose, onImportSuccess, ex
       >
         
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-700/40">
+        <div className="flex items-start justify-between gap-4 pb-3.5 border-b border-slate-800/80">
           <div>
             <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-              <FileSpreadsheet className="w-5 h-5 text-blue-400" />
-              Import Calling Leads
+              <FileSpreadsheet className="w-5 h-5 text-blue-400 shrink-0" />
+              <span>Import Calling Leads</span>
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Supports .csv, .xlsx, .xls, .tsv, drag-and-drop, and spreadsheet copy-paste with automatic column mapping
+            <p className="text-xs text-slate-400 mt-1">
+              Upload a spreadsheet or paste rows to map phones, titles, and sectors into your dialer queue.
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition"
+            className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800/80 transition shrink-0"
           >
             <X size={18} />
           </button>
@@ -518,129 +521,160 @@ export default function LeadImporterModal({ isOpen, onClose, onImportSuccess, ex
 
         {/* Vertical Selector */}
         <div className="mt-4">
-          <label className="text-[11px] font-bold text-slate-300 block mb-1.5 uppercase tracking-wide">
-            Target Classification & Vertical
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-            <button
-              type="button"
-              className={`p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition ${
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wide">
+              Target Classification
+            </label>
+            <span className="text-[10px] text-slate-400">
+              {vertical === 'auto_detect' ? 'Auto-routing each row' : 'Forcing single vertical'}
+            </span>
+          </div>
+
+          {/* Primary Recommended Mode: Full-Width Auto-Classify Bar */}
+          <button
+            type="button"
+            onClick={() => handleVerticalChange('auto_detect')}
+            className={`w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center justify-between gap-3 transition ${
+              vertical === 'auto_detect'
+                ? 'border-blue-500/70 bg-blue-500/15 text-white ring-1 ring-blue-500/30'
+                : 'border-slate-800 bg-slate-950/55 text-slate-300 hover:border-slate-700 hover:bg-slate-900/70'
+            }`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                  vertical === 'auto_detect'
+                    ? 'bg-blue-500/20 border-blue-400/40 text-cyan-300'
+                    : 'bg-slate-900 border-slate-800 text-slate-400'
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-white">Auto-Classify Rows</span>
+                  <span className="text-[9px] px-1.5 py-0.5 bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 rounded font-semibold uppercase tracking-wider">
+                    Recommended
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+                  Auto-routes Restaurants, Property Mgmt, GCs & Franchises by title
+                </p>
+              </div>
+            </div>
+            <div
+              className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
                 vertical === 'auto_detect'
-                  ? 'border-blue-500/60 bg-blue-500/15 text-white ring-1 ring-blue-500/40'
-                  : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
+                  ? 'border-blue-400 bg-blue-500'
+                  : 'border-slate-700 bg-slate-950'
               }`}
-              onClick={() => handleVerticalChange('auto_detect')}
             >
-              <Sparkles className="w-4 h-4 text-cyan-400 mt-0.5 shrink-0" />
-              <div>
-                <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                  Auto-Classify
-                  <span className="text-[9px] px-1 py-0.2 bg-cyan-500/20 text-cyan-300 rounded font-semibold">AI</span>
-                </div>
-                <div className="text-[10px] text-slate-400 mt-0.5 leading-tight">
-                  Auto-sorts Restaurants, Property Mgrs, GCs & Franchises.
-                </div>
-              </div>
-            </button>
+              {vertical === 'auto_detect' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+            </div>
+          </button>
 
-            <button
-              type="button"
-              className={`p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition ${
-                vertical === 'restaurants'
-                  ? 'border-rose-500/60 bg-rose-500/10 text-white ring-1 ring-rose-500/30'
-                  : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
-              }`}
-              onClick={() => handleVerticalChange('restaurants')}
-            >
-              <UtensilsCrossed className="w-4 h-4 text-rose-400 mt-0.5 shrink-0" />
-              <div>
-                <div className="text-xs font-bold text-white">Restaurants</div>
-                <div className="text-[10px] text-slate-400 mt-0.5 leading-tight">
-                  Dining, Bars & QSR Franchises ($1,200 target).
-                </div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              className={`p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition ${
-                vertical === 'property_management'
-                  ? 'border-emerald-500/60 bg-emerald-500/10 text-white'
-                  : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
-              }`}
-              onClick={() => handleVerticalChange('property_management')}
-            >
-              <Building2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
-              <div>
-                <div className="text-xs font-bold text-white">Property Mgmt</div>
-                <div className="text-[10px] text-slate-400 mt-0.5 leading-tight">
-                  Condos, Multi-Family & Landlords ($650 target).
-                </div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              className={`p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition ${
-                vertical === 'post_construction'
-                  ? 'border-blue-500/60 bg-blue-500/10 text-white'
-                  : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
-              }`}
-              onClick={() => handleVerticalChange('post_construction')}
-            >
-              <Building2 className="w-4 h-4 text-blue-400 mt-0.5 shrink-0" />
-              <div>
-                <div className="text-xs font-bold text-white">Post-Construction</div>
-                <div className="text-[10px] text-slate-400 mt-0.5 leading-tight">
-                  General Contractors & Site Supers ($2,500 target).
-                </div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              className={`p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition ${
-                vertical === 'franchise_owners'
-                  ? 'border-amber-500/60 bg-amber-500/10 text-white'
-                  : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
-              }`}
-              onClick={() => handleVerticalChange('franchise_owners')}
-            >
-              <Store className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
-              <div>
-                <div className="text-xs font-bold text-white">Franchise Owners</div>
-                <div className="text-[10px] text-slate-400 mt-0.5 leading-tight">
-                  Multi-Unit Operators & Stores ($950 target).
-                </div>
-              </div>
-            </button>
+          {/* 2x2 Specific Vertical Overrides */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+            {[
+              {
+                key: 'restaurants',
+                label: 'Restaurants & Bars',
+                sub: 'Dining, bars & QSR franchises',
+                target: '$1,200',
+                Icon: UtensilsCrossed,
+              },
+              {
+                key: 'property_management',
+                label: 'Property Management',
+                sub: 'Condos, multi-family & landlords',
+                target: '$650',
+                Icon: Home,
+              },
+              {
+                key: 'post_construction',
+                label: 'Post-Construction',
+                sub: 'Builders, GCs & site supers',
+                target: '$2,500',
+                Icon: Building2,
+              },
+              {
+                key: 'franchise_owners',
+                label: 'Franchise Owners',
+                sub: 'Multi-unit retail & store groups',
+                target: '$950',
+                Icon: Store,
+              },
+            ].map(({ key, label, sub, target, Icon }) => {
+              const active = vertical === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleVerticalChange(key)}
+                  className={`px-3 py-2.5 rounded-xl border text-left flex items-center gap-3 transition min-w-0 ${
+                    active
+                      ? 'border-blue-500/70 bg-blue-500/15 text-white ring-1 ring-blue-500/30'
+                      : 'border-slate-800 bg-slate-950/55 text-slate-300 hover:border-slate-700 hover:bg-slate-900/70'
+                  }`}
+                >
+                  <div
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                      active
+                        ? 'bg-blue-500/20 border-blue-400/40 text-blue-300'
+                        : 'bg-slate-900 border-slate-800 text-slate-400'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-white truncate">{label}</span>
+                      <span
+                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${
+                          active
+                            ? 'bg-blue-500/20 text-blue-200 border-blue-400/30'
+                            : 'bg-slate-900/90 text-slate-400 border-slate-800'
+                        }`}
+                      >
+                        {target}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5 truncate">{sub}</p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Input Toggle: File Upload vs Copy Paste */}
         <div className="mt-4">
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between gap-2 mb-2">
             <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wide">
-              File or Paste Input
+              Lead Source
             </label>
-            <div className="flex gap-2">
+            <div className="inline-flex p-0.5 rounded-lg bg-slate-950/90 border border-slate-800">
               <button
                 type="button"
-                className={`text-xs px-2.5 py-1 rounded-md font-semibold transition ${
-                  inputMode === 'file' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'
+                className={`text-[11px] px-2.5 py-1 rounded-md font-semibold transition ${
+                  inputMode === 'file'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
                 }`}
                 onClick={() => setInputMode('file')}
               >
-                Upload File (.csv / .xlsx)
+                Upload File
               </button>
               <button
                 type="button"
-                className={`text-xs px-2.5 py-1 rounded-md font-semibold transition ${
-                  inputMode === 'paste' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'
+                className={`text-[11px] px-2.5 py-1 rounded-md font-semibold transition ${
+                  inputMode === 'paste'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
                 }`}
                 onClick={() => setInputMode('paste')}
               >
-                Copy & Paste Text
+                Paste Rows
               </button>
             </div>
           </div>
@@ -958,15 +992,23 @@ export default function LeadImporterModal({ isOpen, onClose, onImportSuccess, ex
           <button
             type="button"
             className="phone-call-btn"
-            style={{ padding: '9px 20px', opacity: totalParsed === 0 || isSubmitting ? 0.6 : 1 }}
+            style={{
+              padding: '9px 20px',
+              opacity: totalParsed === 0 || isSubmitting ? 0.45 : 1,
+              cursor: totalParsed === 0 || isSubmitting ? 'not-allowed' : 'pointer',
+            }}
             disabled={totalParsed === 0 || isSubmitting}
             onClick={handleExecuteImport}
           >
             {isSubmitting ? (
               'Importing...'
+            ) : totalParsed > 0 ? (
+              <>
+                <CheckCircle2 size={14} /> Import {totalParsed} {totalParsed === 1 ? 'Lead' : 'Leads'}
+              </>
             ) : (
               <>
-                <CheckCircle2 size={14} /> Import {totalParsed} Leads
+                <CheckCircle2 size={14} /> Import Leads
               </>
             )}
           </button>
