@@ -28,6 +28,8 @@ export interface TemplateContext {
   call_day_simple?: string;
   proof_sentence?: string;
   is_property_management?: boolean;
+  is_restaurant?: boolean;
+  is_franchise?: boolean;
 }
 
 export type TemplateFunction = (ctx: TemplateContext) => { subject: string; body: string };
@@ -48,6 +50,23 @@ export const TEMPLATES: Record<string, TemplateFunction> = {
     const inRegion = ctx.city ? `in ${ctx.city}` : ctx.service_area;
     const proofCity = ctx.city || 'Mississauga';
 
+    if (ctx.is_restaurant) {
+      const subject = proj
+        ? `Overnight kitchen and dining cleaning for ${proj}`
+        : 'Overnight kitchen and dining cleaning for your restaurants';
+      const proof = ctx.proof_sentence
+        ? `${ctx.proof_sentence.replace(/[.]+$/, '')}.`
+        : `Our overnight crews support independent restaurants, bars, and multi-unit QSR locations across ${proofCity} and the GTA with fixed pricing and before and after photos every shift.`;
+
+      return {
+        subject,
+        body: [
+          `${callSentence} I’m ${rep} with Sea of Blue Inc. Our after-hours crews give restaurant owners and GMs ${inRegion} one fixed-price team that finishes and locks up before morning prep. ${proof}`,
+          'We cover nightly dining room and washroom cleaning, kitchen floor degreasing, range and exhaust hood cleaning, tile and grout scrubbing, patio pressure washing, and new store fit-out cleans. Which location or upcoming deep clean can we price for you?',
+        ].join('\n\n'),
+      };
+    }
+
     if (ctx.is_property_management) {
       const subject = proj
         ? `Cleaning, turnovers and building upkeep for ${proj}`
@@ -61,6 +80,23 @@ export const TEMPLATES: Record<string, TemplateFunction> = {
         body: [
           `${callSentence} I’m ${rep} with Sea of Blue Inc. Instead of coordinating several contractors, we give property and asset managers ${inRegion} one fixed-price team for recurring common area cleaning, unit turnovers, and building upkeep. ${proof}`,
           'We handle day and night porters, garbage and amenity rooms, between-tenant move-out cleans, carpet cleaning, paint touch-ups, drywall patching, and junk removal. Which building or upcoming turnover can we price for you?',
+        ].join('\n\n'),
+      };
+    }
+
+    if (ctx.is_franchise) {
+      const subject = proj
+        ? `After-hours cleaning and floor care for ${proj}`
+        : 'After-hours cleaning and floor care for your locations';
+      const proof = ctx.proof_sentence
+        ? `${ctx.proof_sentence.replace(/[.]+$/, '')}.`
+        : `We support multi-unit franchise stores across ${proofCity} and the GTA with fixed pricing and before and after photos every visit.`;
+
+      return {
+        subject,
+        body: [
+          `${callSentence} I’m ${rep} with Sea of Blue Inc. We give multi-unit franchise operators ${inRegion} one fixed-price after-hours crew for recurring store cleaning, floor care, and new location turnovers. ${proof}`,
+          'We handle nightly store and washroom cleaning, strip and wax, carpet extraction, storefront glass, exterior washdowns, and post-renovation cleans. Which store or upcoming clean can we price for you?',
         ].join('\n\n'),
       };
     }
@@ -80,12 +116,30 @@ export const TEMPLATES: Record<string, TemplateFunction> = {
   },
 
   drip_2: (ctx) => {
+    if (ctx.is_restaurant) {
+      return {
+        subject: 'Overnight crews and before-and-after photos',
+        body: [
+          'Overnight restaurant cleaners often rush past the cookline or skip range and floor degreasing when nobody is there to check before morning prep.',
+          'Our after-hours crews send time-stamped before and after photos after every shift or deep clean, bundling nightly FOH, BOH kitchen, range and exhaust degreasing, tile and grout scrubbing, and patio washdowns under one fixed price. Are you open to a quick off-hours walkthrough this week?',
+        ].join('\n\n'),
+      };
+    }
     if (ctx.is_property_management) {
       return {
         subject: 'One vendor for unit turnovers and common areas',
         body: [
           'Chasing separate vendors for move-out cleans, paint and drywall touch-ups, junk removal, and common area upkeep slows down unit turnovers.',
           'We bundle recurring building cleaning, between-tenant unit turnovers, problem-unit resets, and exterior grounds upkeep under one fixed-price team with before and after photos on every job. Do you have any vacant units or buildings up for review this month?',
+        ].join('\n\n'),
+      };
+    }
+    if (ctx.is_franchise) {
+      return {
+        subject: 'One after-hours crew across your locations',
+        body: [
+          'Chasing different local cleaners for nightly store upkeep, floor strip and wax, storefront windows, and renovation turnovers makes quality hard to control across locations.',
+          'We bundle recurring store cleaning, periodic floor care, and exterior upkeep under one fixed-price team with before and after photos every visit. Are any of your stores up for a cleaning review this month?',
         ].join('\n\n'),
       };
     }
@@ -114,6 +168,21 @@ export const TEMPLATES: Record<string, TemplateFunction> = {
       callRef = `my call on ${ctx.call_day_simple}`;
     }
 
+    if (ctx.is_restaurant) {
+      const subject = proj ? `Fixed cleaning quote for ${proj}` : 'Fixed quote for your kitchen and dining room';
+      const proof = ctx.proof_sentence
+        ? `${ctx.proof_sentence.replace(/[.]+$/, '')}.`
+        : `We serve independent restaurants, bars, and multi-unit QSR franchises across ${proofCity} and the GTA.`;
+
+      return {
+        subject,
+        body: [
+          `I’ve been trying to reach you since ${callRef}. I’m ${rep} with Sea of Blue Inc. Our overnight crews handle nightly FOH cleaning, kitchen floor, range and exhaust degreasing, floor scrubbing, patio washdowns, and new store fit-outs ${inRegion}. ${proof}`,
+          'You can book a one-time kitchen and exhaust reset or bundle recurring overnight service at a fixed price. What off-hours time works for a 10-minute walkthrough so I can send a fixed quote with our WSIB and insurance certificates?',
+        ].join('\n\n'),
+      };
+    }
+
     if (ctx.is_property_management) {
       const subject = proj ? `Fixed pricing for ${proj}’s buildings` : 'Fixed pricing for your buildings and turnovers';
       const proof = ctx.proof_sentence
@@ -125,6 +194,21 @@ export const TEMPLATES: Record<string, TemplateFunction> = {
         body: [
           `I’ve been trying to reach you since ${callRef}. I’m ${rep} with Sea of Blue Inc. We take cleaning, unit turnovers, renovation cleans, and exterior upkeep off your plate ${inRegion}. ${proof}`,
           'You can book services individually or bundle them under one agreement at a fixed price. Send over one building or unit turnover scope and I will send back a fixed quote with our WSIB and insurance certificates attached.',
+        ].join('\n\n'),
+      };
+    }
+
+    if (ctx.is_franchise) {
+      const subject = proj ? `Fixed cleaning quote for ${proj}` : 'Fixed cleaning quote for your locations';
+      const proof = ctx.proof_sentence
+        ? `${ctx.proof_sentence.replace(/[.]+$/, '')}.`
+        : `We serve franchise storefronts and multi-unit operators across ${proofCity} and the GTA.`;
+
+      return {
+        subject,
+        body: [
+          `I’ve been trying to reach you since ${callRef}. I’m ${rep} with Sea of Blue Inc. We take after-hours store cleaning, strip and wax, carpet care, and renovation cleans off your plate ${inRegion}. ${proof}`,
+          'Send over one store location or scope and I will send back a fixed price with before and after photo reporting plus our WSIB and insurance certificates attached.',
         ].join('\n\n'),
       };
     }
@@ -144,10 +228,22 @@ export const TEMPLATES: Record<string, TemplateFunction> = {
   },
 
   drip_4: (ctx) => {
+    if (ctx.is_restaurant) {
+      return {
+        subject: 'Wrong person?',
+        body: 'Not sure if kitchen, exhaust, and overnight restaurant cleaning runs through you. If a GM or operations manager on your team handles vendor quotes, point me to them and I’ll leave you alone.',
+      };
+    }
     if (ctx.is_property_management) {
       return {
         subject: 'Wrong person?',
         body: 'Not sure if building cleaning, unit turnovers, and property upkeep run through you. If another property or asset manager on your team handles vendor quotes, point me to them and I’ll leave you alone.',
+      };
+    }
+    if (ctx.is_franchise) {
+      return {
+        subject: 'Wrong person?',
+        body: 'Not sure if store cleaning and floor care quotes run through you. If an operations or store manager on your team handles vendors, point me to them and I’ll leave you alone.',
       };
     }
     return {

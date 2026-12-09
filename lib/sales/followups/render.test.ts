@@ -274,6 +274,82 @@ describe('renderEmail templates exact text match', () => {
     // Signature name remains whatever rep passed if explicit, but config excludes Joshwa
     expect(res.body).not.toContain('unsubscribe');
   });
+
+  it('renders restaurant playbook variants for drip_1 through drip_4 with validation passing', () => {
+    const now = new TZDate(2026, 9, 7, 10, 0, 0, 0, 'America/Toronto');
+    const lead = {
+      customer_name: 'Marco Rossi',
+      company_name: 'Trattoria Nervosa',
+      contact_title: 'General Manager',
+      city: 'Toronto',
+      sector: 'restaurants',
+    };
+
+    const d1 = renderEmail({
+      templateKey: 'drip_1',
+      lead,
+      rep: defaultRep,
+      now,
+      anchorAt: now,
+      mailingAddressOverride: testAddress,
+    });
+    expect(d1.subject).toBe('Overnight kitchen and dining cleaning for Trattoria Nervosa');
+    expect(d1.body).toContain('locks up before morning prep');
+    expect(d1.body).toContain('range and exhaust hood cleaning');
+    expect(d1.body).toContain('before and after photos');
+
+    const d2 = renderEmail({
+      templateKey: 'drip_2',
+      lead,
+      rep: defaultRep,
+      now,
+      mailingAddressOverride: testAddress,
+    });
+    expect(d2.subject).toBe('Overnight crews and before-and-after photos');
+    expect(d2.body).toContain('range and exhaust degreasing');
+
+    const d3 = renderEmail({
+      templateKey: 'drip_3',
+      lead,
+      rep: defaultRep,
+      now,
+      anchorAt: now,
+      mailingAddressOverride: testAddress,
+    });
+    expect(d3.subject).toBe('Fixed cleaning quote for Trattoria Nervosa');
+    expect(d3.body).toContain('one-time kitchen and exhaust reset or bundle recurring overnight service');
+
+    const d4 = renderEmail({
+      templateKey: 'drip_4',
+      lead,
+      rep: defaultRep,
+      now,
+      mailingAddressOverride: testAddress,
+    });
+    expect(d4.subject).toBe('Wrong person?');
+    expect(d4.body).toContain('kitchen, exhaust, and overnight restaurant cleaning');
+  });
+
+  it('renders non-restaurant franchise variants without leaking post-construction copy', () => {
+    const now = new TZDate(2026, 9, 7, 10, 0, 0, 0, 'America/Toronto');
+    const d1 = renderEmail({
+      templateKey: 'drip_1',
+      lead: {
+        customer_name: 'Amir Patel',
+        company_name: 'Speedy Auto Service #18',
+        contact_title: 'Franchise Owner',
+        city: 'Brampton',
+        sector: 'franchise_owners',
+      },
+      rep: defaultRep,
+      now,
+      anchorAt: now,
+      mailingAddressOverride: testAddress,
+    });
+    expect(d1.subject).toBe('After-hours cleaning and floor care for Speedy Auto Service #18');
+    expect(d1.body).toContain('multi-unit franchise operators');
+    expect(d1.body).not.toContain('commercial construction sites');
+  });
 });
 
 describe('validateRenderedOutput', () => {

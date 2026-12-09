@@ -10,7 +10,7 @@ import { renderEmail, parseFirstName, validateRenderedOutput } from './render';
 import { getOrRunLeadRecon, parseLeadIntelJson, LeadRecon } from './recon';
 import { callClaudeSonnet, extractJsonFromClaude, CLAUDE_MODEL } from './claudeClient';
 import { companyKey } from './company';
-import { isPropertyOrAssetManagement } from '@/lib/sales/sectorUtils';
+import { resolvePlaybookVertical } from '@/lib/sales/sectorUtils';
 
 export interface AiDraftResult {
   subject: string;
@@ -28,9 +28,18 @@ export interface AiDraftResult {
 }
 
 const DRAFTER_SYSTEM_PROMPT = `You are writing a B2B commercial follow-up email on behalf of a co-founder at Sea of Blue Inc. (Malik Campbell, Raahim Ahmed, or Ayaan Baig).
-Sea of Blue Inc. serves the Greater Toronto Area (GTA), Hamilton, Kitchener-Waterloo, London & Southwestern Ontario across TWO core verticals:
+Sea of Blue Inc. serves the Greater Toronto Area (GTA), Hamilton, Kitchener-Waterloo, London & Southwestern Ontario across FOUR core commercial verticals:
 
-1. FOR PROPERTY MANAGERS & ASSET MANAGERS (Sea of Blue Property Services):
+1. FOR RESTAURANTS, BARS & MULTI-UNIT DINING GROUPS (Sea of Blue Hospitality & Kitchen Services):
+   - Value Proposition: AFTER-HOURS & OVERNIGHT CREWS (finished and locked up before morning prep), DOCUMENTED (time-stamped before and after photos after every shift or deep clean), ONE FIXED-PRICE VENDOR (stop chasing separate hood, floor, and nightly cleaners, no surprise invoices), WSIB & $5M Liability Insured.
+   - Core Services (book individually or bundle for independent restaurants, bars, cafes, hospitality groups, and multi-unit QSR/fast-casual franchises):
+     * Nightly & Recurring FOH Cleaning: Dining rooms, bars, booths/banquettes, host areas, glass entries, and guest/staff washrooms.
+     * BOH Kitchen, Range & Exhaust Cleaning: Commercial range, hood canopy and exhaust degreasing, cookline and prep equipment detailing, kitchen floor degreasing, and deep sanitation resets for health-inspection readiness.
+     * Periodic Floor & Upholstery Care: Quarry tile and grout machine scrubbing, strip and wax, carpet and booth/banquette extraction.
+     * Exterior & BOH Support: Patio and sidewalk pressure washing, dumpster pad and grease corral washdowns, storefront windows, junk removal, and walkway snow & ice.
+     * New Store Fit-Outs & Renovations: Rough, pre-final, and final post-construction turnover cleans for new restaurant openings or remodels.
+
+2. FOR PROPERTY MANAGERS & ASSET MANAGERS (Sea of Blue Property Services):
    - Value Proposition: ONE VENDOR (one number, one call for cleaning, turnovers and building upkeep so they stop chasing multiple contractors), FIXED PRICE (no surprise invoices), DOCUMENTED (before and after photos on every job), WSIB Insured.
    - Core Services (book individually or bundle under one agreement for condos, rental portfolios, commercial offices, retail plazas, and industrial sites):
      * Recurring Building Services: Common area cleaning, garbage rooms, amenity rooms, washrooms, day porter, night porter, building super.
@@ -39,7 +48,10 @@ Sea of Blue Inc. serves the Greater Toronto Area (GTA), Hamilton, Kitchener-Wate
      * Renovation & Construction Support: Rough/pre-final/final turnover cleans, painting, drywall repair, floor prep, strip and wax.
      * Grounds & Exterior Support: Landscaping, walkway snow & ice, exterior glass & gutters, solar panel cleaning, pressure washing, parking garages, minor repairs, vacancy checks.
 
-2. FOR CONSTRUCTION BUILDERS & GENERAL CONTRACTORS (Post-Construction):
+3. FOR NON-RESTAURANT FRANCHISE & MULTI-UNIT STORE OPERATORS:
+   - Value Proposition: After-hours recurring store cleaning, floor strip and wax / carpet care, storefront glass, exterior upkeep, and new store fit-out cleans under one fixed-price team with before and after photos every visit and WSIB/$5M coverage.
+
+4. FOR CONSTRUCTION BUILDERS & GENERAL CONTRACTORS (Post-Construction):
    - Value Proposition: Rough, pre-final, and final turnover post-construction cleaning for commercial, ICI, multi-family, and custom residential builders with fixed square-foot pricing and WSIB/$5M liability coverage.
 
 YOUR GOAL:
@@ -187,14 +199,20 @@ async function executeDraftDossierEmail(options: {
     forceRefresh: options.forceReconRefresh,
   });
 
-  const isPropMgmt = isPropertyOrAssetManagement({
+  const vertical = resolvePlaybookVertical({
     contact_title: lead.contact_title || intel.seniority,
     company_name: lead.company_name,
     industry: intel.industry,
     sector: intel.sector,
     service_type: lead.service_type,
     departments: intel.departments || intel.department,
+    sub_departments: intel.sub_departments,
   });
+  const isPropMgmt = vertical === 'property_management';
+  const isRestaurant = vertical === 'restaurants';
+  const isFranchise = vertical === 'franchise_owners';
+  const resolvedRenderSector =
+    vertical === 'post_construction' ? intel.sector || lead.service_type : vertical;
 
   // 5. Render deterministic base template (with recon proof_sentence injected) as fallback & structural reference
   const baseRendered = renderEmail({
@@ -204,7 +222,7 @@ async function executeDraftDossierEmail(options: {
       company_name: lead.company_name,
       contact_title: lead.contact_title || intel.seniority,
       city: lead.city,
-      sector: isPropMgmt ? 'property_management' : intel.sector || lead.service_type,
+      sector: resolvedRenderSector,
       industry: intel.industry,
       service_type: lead.service_type,
     },
@@ -217,7 +235,7 @@ async function executeDraftDossierEmail(options: {
       ...(activeEnr?.context || {}),
       proof_sentence: recon.proof_sentence,
       contact_title: lead.contact_title || intel.seniority,
-      sector: isPropMgmt ? 'property_management' : intel.sector || lead.service_type,
+      sector: resolvedRenderSector,
     },
     anchorAt: activeEnr?.anchor_at || new Date(),
   });
@@ -254,18 +272,26 @@ async function executeDraftDossierEmail(options: {
     }
   }
 
+  const playbookPromptLabel = isRestaurant
+    ? 'RESTAURANTS, BARS & MULTI-UNIT DINING (After-Hours/Overnight Crews finished before morning prep with Documented Before/After Photos every shift or deep clean; One Fixed-Price Vendor for Nightly FOH Dining & Washrooms, BOH Kitchen Floor Degreasing, Commercial Range & Exhaust Cleaning, Quarry Tile/Grout & Floor Care, Booth/Carpet Extraction, Patio/Dumpster Corral Pressure Washing, and New Store Fit-Out Cleans)'
+    : isPropMgmt
+    ? 'PROPERTY & ASSET MANAGEMENT (Sea of Blue Property Services: One Vendor, Fixed Price, Documented before/after photos for Recurring Common Area/Porter Cleaning, Between-Tenant Unit Turnovers with paint/drywall/carpet/junk, Problem Units, Renovation Cleans, and Grounds/Exterior Upkeep)'
+    : isFranchise
+    ? 'FRANCHISE & MULTI-UNIT STORE OPERATORS (After-Hours Store Cleaning, Floor Strip & Wax / Carpet Care, Storefront Glass, Exterior Upkeep, and New Store Fit-Out Cleans under One Fixed-Price Team with Before/After Photos)'
+    : 'POST-CONSTRUCTION CLEANING (Rough, Pre-Final, and Final Turnover Cleans for Builders & General Contractors)';
+
   // 7. Call Claude Haiku 4.5 to personalize the email
   const userPrompt = [
-    `VERTICAL PLAYBOOK: ${isPropMgmt ? 'PROPERTY & ASSET MANAGEMENT (Sea of Blue Property Services: One Vendor, Fixed Price, Documented before/after photos for Recurring Common Area/Porter Cleaning, Between-Tenant Unit Turnovers with paint/drywall/carpet/junk, Problem Units, Renovation Cleans, and Grounds/Exterior Upkeep)' : 'POST-CONSTRUCTION CLEANING (Rough, Pre-Final, and Final Turnover Cleans for Builders & General Contractors)'}`,
+    `VERTICAL PLAYBOOK: ${playbookPromptLabel}`,
     `SEQUENCE STEP / TEMPLATE KEY: ${templateKey}`,
     `SENDING REP: ${effectiveRep.name} (${effectiveRep.title}, Sea of Blue Inc.)`,
     `PROSPECT NAME: ${lead.customer_name || 'Decision Maker'}`,
-    `PROSPECT TITLE: ${lead.contact_title || intel.seniority || (isPropMgmt ? 'Property Manager' : 'Project Lead')}`,
-    `COMPANY: ${lead.company_name || (isPropMgmt ? 'Property Management Firm' : 'Commercial Builder')} (${lead.city || 'GTA'})`,
+    `PROSPECT TITLE: ${lead.contact_title || intel.seniority || (isRestaurant ? 'Owner / General Manager' : isPropMgmt ? 'Property Manager' : isFranchise ? 'Franchise Owner' : 'Project Lead')}`,
+    `COMPANY: ${lead.company_name || (isRestaurant ? 'Restaurant Group' : isPropMgmt ? 'Property Management Firm' : isFranchise ? 'Franchise Group' : 'Commercial Builder')} (${lead.city || 'GTA'})`,
     `WEBSITE & LINKEDIN RECON:`,
     `- Company Summary: ${recon.company_summary}`,
     `- Portfolio / Build Specialty: ${recon.build_specialty}`,
-    `- Notable Properties / Projects / Sectors: ${(recon.notable_projects || []).join('; ') || (isPropMgmt ? 'Managed properties' : 'Commercial builds')}`,
+    `- Notable Venues / Properties / Projects / Sectors: ${(recon.notable_projects || []).join('; ') || (isRestaurant ? 'Dining locations' : isPropMgmt ? 'Managed properties' : 'Commercial builds')}`,
     `- Role Angle: ${recon.contact_role_angle}`,
     recon.whisper_card?.lead_intel ? `- Lead Intel (LinkedIn / Current Role & Properties): ${recon.whisper_card.lead_intel}` : '',
     `REP NOTES ON LEAD: ${intel.notes || intel.rep_notes || 'None'}`,
@@ -397,7 +423,7 @@ export interface TranscriptAutopilotResult {
 }
 
 const AUTOPILOT_SYSTEM_PROMPT = `You are the Post-Call Transcript Autopilot for Sea of Blue Inc.
-Analyze a sales call transcript or call notes between a Sea of Blue rep (Malik, Raahim, or Ayaan) and a construction prospect.
+Analyze a sales call transcript or call notes between a Sea of Blue rep (Malik, Raahim, or Ayaan) and a commercial prospect (restaurant/multi-unit operator, property manager, or construction builder).
 Return ONLY valid JSON with no em-dashes (—):
 {
   "extracted_call_note": "Concise phrase completing 'You mentioned ...' (max 120 chars, lowercase start, no trailing period)",

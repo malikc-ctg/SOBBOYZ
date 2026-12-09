@@ -243,6 +243,7 @@ function getSeniorityRank(seniority = '', title = '') {
 
 const SECTOR_CATEGORY_LABELS = {
   post_construction: 'Post-Construction',
+  restaurants: 'Restaurants & Bars',
   franchise_owners: 'Franchise Owners',
   commercial_office: 'Commercial Offices',
   property_management: 'Property Management',
@@ -258,11 +259,12 @@ function getCategoryLabel(contact) {
     return SECTOR_CATEGORY_LABELS[rawSector];
   }
   const s = `${rawSector} ${contact.industry || ''} ${contact.service_type || ''}`.toLowerCase();
+  if (s.includes('restaurant') || s.includes('qsr') || s.includes('dining') || s.includes('bistro') || s.includes('cafe') || s.includes('bar & grill') || s.includes('food service')) return 'Restaurants & Bars';
   if (s.includes('franchise') || s.includes('multi-unit')) return 'Franchise Owners';
   if (s.includes('property') || s.includes('real estate') || s.includes('condo') || s.includes('hoa') || s.includes('landlord')) return 'Property Management';
   if (s.includes('industrial') || s.includes('warehouse') || s.includes('logistics') || s.includes('manufacturing')) return 'Industrial & Warehouses';
   if (s.includes('medical') || s.includes('healthcare') || s.includes('clinic') || s.includes('dental') || s.includes('hospital')) return 'Medical & Healthcare';
-  if (s.includes('retail') || s.includes('hospitality') || s.includes('restaurant') || s.includes('hotel') || s.includes('gym') || s.includes('fitness')) return 'Retail & Hospitality';
+  if (s.includes('retail') || s.includes('hospitality') || s.includes('hotel') || s.includes('gym') || s.includes('fitness')) return 'Retail & Hospitality';
   if (s.includes('office') || s.includes('corporate') || s.includes('financial') || s.includes('law')) return 'Commercial Offices';
   return 'Post-Construction';
 }
@@ -1375,7 +1377,15 @@ export default function LeadDossierModal({
                 {aiRecon.whisper_card && (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                     <div className="p-2.5 rounded-lg bg-slate-950/80 border border-blue-900/40">
-                      <div className="text-[10px] font-bold uppercase text-blue-400 mb-1">1. What They Build</div>
+                      <div className="text-[10px] font-bold uppercase text-blue-400 mb-1">
+                        {getCategoryLabel(contact) === 'Restaurants & Bars'
+                          ? '1. Concept & Locations'
+                          : getCategoryLabel(contact) === 'Property Management'
+                          ? '1. Portfolio & Properties'
+                          : getCategoryLabel(contact) === 'Franchise Owners'
+                          ? '1. Stores & Footprint'
+                          : '1. What They Build'}
+                      </div>
                       <div className="text-slate-200 text-[11px] leading-snug">{aiRecon.whisper_card.what_they_build}</div>
                     </div>
                     <div className="p-2.5 rounded-lg bg-slate-950/80 border border-purple-900/40">
@@ -1441,7 +1451,13 @@ export default function LeadDossierModal({
             ) : (
               <div className="text-xs text-slate-400">
                 Click <strong className="text-indigo-300">Scope Website & LinkedIn</strong> to research{' '}
-                <span className="text-slate-200 font-semibold">{contact.company || 'this company'}</span>&apos;s active builds, verify the lead&apos;s current role, tenure and projects on LinkedIn, and generate a 3-bullet Pre-Call Whisper Card.
+                <span className="text-slate-200 font-semibold">{contact.company || 'this company'}</span>&apos;s{' '}
+                {getCategoryLabel(contact) === 'Restaurants & Bars'
+                  ? 'concept, menu & locations'
+                  : getCategoryLabel(contact) === 'Property Management'
+                  ? 'managed buildings & portfolio'
+                  : 'active builds & locations'}
+                , verify the lead&apos;s current role and tenure on LinkedIn, and generate a 3-bullet Pre-Call Whisper Card.
               </div>
             )}
           </div>

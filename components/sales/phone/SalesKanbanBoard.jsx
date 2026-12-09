@@ -40,12 +40,13 @@ function normalizeCompanyKey(name) {
 
 export const SECTORS = [
   { key: 'post_construction', label: 'Post-Construction', shortLabel: 'Construction', color: 'blue', description: 'General Contractors, Builders, Developers, Site Supers' },
-  { key: 'franchise_owners', label: 'Franchise Owners', shortLabel: 'Franchise', color: 'amber', description: 'Franchise Owners, Multi-Unit Operators, Store Owners' },
-  { key: 'commercial_office', label: 'Commercial Offices', shortLabel: 'Corporate', color: 'indigo', description: 'Corporate HQ, Business Centers, Office Parks' },
+  { key: 'restaurants', label: 'Restaurants & Bars', shortLabel: 'Restaurants', color: 'rose', description: 'Restaurants, Multi-Unit Restaurant Franchises, Bars & Dining Groups' },
   { key: 'property_management', label: 'Property Management', shortLabel: 'Property Mgmt', color: 'emerald', description: 'Multi-Family, Condos, HOA, Commercial Landlords' },
+  { key: 'franchise_owners', label: 'Franchise Owners', shortLabel: 'Franchise', color: 'amber', description: 'Non-Restaurant Franchise Owners, Multi-Unit Store Operators' },
+  { key: 'commercial_office', label: 'Commercial Offices', shortLabel: 'Corporate', color: 'indigo', description: 'Corporate HQ, Business Centers, Office Parks' },
   { key: 'industrial_warehouse', label: 'Industrial & Warehouses', shortLabel: 'Industrial', color: 'slate', description: 'Manufacturing, Warehouses, Logistics Hubs' },
   { key: 'medical_healthcare', label: 'Medical & Healthcare', shortLabel: 'Healthcare', color: 'cyan', description: 'Medical Clinics, Dental Offices, Surgical Centers' },
-  { key: 'retail_hospitality', label: 'Retail & Hospitality', shortLabel: 'Retail / Dining', color: 'purple', description: 'Showrooms, Fitness Clubs, Retail Storefronts' },
+  { key: 'retail_hospitality', label: 'Retail & Hospitality', shortLabel: 'Retail / Hotels', color: 'purple', description: 'Hotels, Showrooms, Fitness Clubs, Retail Storefronts' },
 ];
 
 export const STAGES = [

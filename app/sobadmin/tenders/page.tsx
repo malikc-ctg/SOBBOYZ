@@ -106,6 +106,7 @@ const BID_STATUS_META: Record<string, { label: string; badgeClass: string }> = {
 
 const SECTOR_LABELS: Record<string, string> = {
   post_construction: 'Post-Construction',
+  restaurants: 'Restaurants & Bars',
   franchise_owners: 'Franchise Owners',
   commercial_office: 'Commercial Offices',
   property_management: 'Property Management',

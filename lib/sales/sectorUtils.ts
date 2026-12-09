@@ -72,7 +72,7 @@ export function toValidServiceType(serviceTypeOrSector?: string | null): Service
     return 'move_out_clean';
   }
 
-  // Commercial B2B sectors (franchise_owners, commercial_office, property_management, industrial_warehouse, medical_healthcare, retail_hospitality)
+  // Commercial B2B sectors (restaurants, franchise_owners, commercial_office, property_management, industrial_warehouse, medical_healthcare, retail_hospitality)
   return 'commercial_cleaning';
 }
 
@@ -81,6 +81,7 @@ export function toValidServiceType(serviceTypeOrSector?: string | null): Service
  */
 export type CanonicalSector =
   | 'post_construction'
+  | 'restaurants'
   | 'franchise_owners'
   | 'commercial_office'
   | 'property_management'
@@ -88,6 +89,120 @@ export type CanonicalSector =
   | 'medical_healthcare'
   | 'retail_hospitality'
   | (string & {});
+
+export type PlaybookVertical =
+  | 'property_management'
+  | 'restaurants'
+  | 'franchise_owners'
+  | 'post_construction';
+
+const RESTAURANT_KEYWORDS = [
+  'restaurant',
+  'restaurateur',
+  'qsr',
+  'quick service',
+  'fast casual',
+  'fast food',
+  'food service',
+  'food & beverage',
+  'food and beverage',
+  'food & drink',
+  'dining',
+  'diner',
+  'bistro',
+  'brasserie',
+  'steakhouse',
+  'pizzeria',
+  'pizza',
+  'sushi',
+  'ramen',
+  'izakaya',
+  'taqueria',
+  'taco',
+  'burger',
+  'shawarma',
+  'bar & grill',
+  'bar and grill',
+  'sports bar',
+  'restobar',
+  'gastropub',
+  'brewpub',
+  'brewery',
+  'taproom',
+  'tavern',
+  'pub ',
+  ' pub',
+  'cafe',
+  'café',
+  'coffeehouse',
+  'coffee shop',
+  'bakery',
+  'patisserie',
+  'catering',
+  'culinary',
+  'executive chef',
+  'head chef',
+  'sous chef',
+  'kitchen manager',
+  'foodservice',
+  'eatery',
+  // Major franchise & multi-unit dining brands
+  'tim hortons',
+  'mcdonald',
+  'subway',
+  'starbucks',
+  "wendy's",
+  'wendys',
+  'burger king',
+  'popeyes',
+  'kfc',
+  'a&w',
+  "harvey's",
+  'harveys',
+  'swiss chalet',
+  'boston pizza',
+  'earls',
+  'cactus club',
+  'joey restaurant',
+  'moxies',
+  'the keg',
+  'jack astor',
+  'lone star',
+  'osmow',
+  'mary brown',
+  'chipotle',
+  'domino',
+  'little caesars',
+  'dairy queen',
+  'five guys',
+  'panera',
+  'freshii',
+  'booster juice',
+  'second cup',
+  'chatime',
+];
+
+export function hasRestaurantKeyword(text?: string | null): boolean {
+  if (!text) return false;
+  const lower = ` ${String(text).toLowerCase()} `;
+  return RESTAURANT_KEYWORDS.some((kw) => lower.includes(kw));
+}
+
+function hasExplicitConstructionIdentity(lead: {
+  contact_title?: string | null;
+  company_name?: string | null;
+}): boolean {
+  const identity = `${lead.contact_title || ''} ${lead.company_name || ''}`.toLowerCase();
+  return (
+    identity.includes('construction') ||
+    identity.includes('general contractor') ||
+    identity.includes('contracting') ||
+    identity.includes('builders') ||
+    identity.includes('site super') ||
+    identity.includes('estimator') ||
+    identity.includes('estimating')
+  );
+}
 
 /**
  * Normalizes an arbitrary sector or classification string into a slug-friendly key.
@@ -107,6 +222,10 @@ export function slugifySector(input: string): string {
 export function resolveCanonicalSector(input?: string | null): string {
   if (!input) return 'post_construction';
   const s = String(input).trim().toLowerCase();
+
+  if (s === 'restaurants' || s === 'restaurant' || hasRestaurantKeyword(s)) {
+    return 'restaurants';
+  }
 
   if (
     s === 'franchise_owners' ||
@@ -178,11 +297,8 @@ export function resolveCanonicalSector(input?: string | null): string {
     s === 'retail_hospitality' ||
     s.includes('retail') ||
     s.includes('hospitality') ||
-    s.includes('restaurant') ||
     s.includes('storefront') ||
     s.includes('hotel') ||
-    s.includes('bar') ||
-    s.includes('dining') ||
     s.includes('gym') ||
     s.includes('fitness')
   ) {
@@ -254,18 +370,28 @@ export function classifyLeadSector(lead: {
     return 'property_management';
   }
 
-  // 2. Franchise & Multi-Unit
+  // 2. Restaurants, Bars & Multi-Unit Restaurant Franchises
+  // Routes both independent restaurants/bars and QSR/multi-unit restaurant franchisees into 'restaurants'
+  // while avoiding General Contractors whose industry keywords happen to mention restaurant construction.
+  if (
+    hasRestaurantKeyword(combined) &&
+    !hasExplicitConstructionIdentity(lead)
+  ) {
+    return 'restaurants';
+  }
+
+  // 3. Franchise & Multi-Unit (Non-Restaurant Franchises & Store Operators)
   if (
     combined.includes('franchise') ||
     combined.includes('franchisee') ||
     combined.includes('multi-unit') ||
     combined.includes('store manager') ||
-    combined.includes('general manager') && (combined.includes('restaurant') || combined.includes('retail'))
+    (combined.includes('general manager') && combined.includes('retail'))
   ) {
     return 'franchise_owners';
   }
 
-  // 3. Medical & Healthcare
+  // 4. Medical & Healthcare
   if (
     combined.includes('clinic') ||
     combined.includes('dental') ||
@@ -278,7 +404,7 @@ export function classifyLeadSector(lead: {
     return 'medical_healthcare';
   }
 
-  // 4. Industrial & Warehouses
+  // 5. Industrial & Warehouses
   if (
     combined.includes('warehouse') ||
     combined.includes('logistics') ||
@@ -289,11 +415,10 @@ export function classifyLeadSector(lead: {
     return 'industrial_warehouse';
   }
 
-  // 5. Retail & Hospitality
+  // 6. Retail & Hospitality (Hotels, Gyms, Showrooms, Retail Storefronts)
   if (
     combined.includes('hotel') ||
     combined.includes('hospitality') ||
-    combined.includes('dining') ||
     combined.includes('gym') ||
     combined.includes('fitness') ||
     combined.includes('showroom')
@@ -301,20 +426,20 @@ export function classifyLeadSector(lead: {
     return 'retail_hospitality';
   }
 
-  // 6. Post-Construction
+  // 7. Post-Construction
   if (
     combined.includes('construction') ||
     combined.includes('contractor') ||
     combined.includes('builder') ||
     combined.includes('site super') ||
-    combined.includes('project manager') && (combined.includes('build') || combined.includes('general contractor')) ||
+    (combined.includes('project manager') && (combined.includes('build') || combined.includes('general contractor'))) ||
     combined.includes('developments') ||
     combined.includes('estimating')
   ) {
     return 'post_construction';
   }
 
-  // 7. Commercial Office
+  // 8. Commercial Office
   if (
     combined.includes('law firm') ||
     combined.includes('accounting') ||
@@ -346,4 +471,51 @@ export function isPropertyOrAssetManagement(lead: {
   }
   const resolved = classifyLeadSector(lead);
   return resolved === 'property_management';
+}
+
+/**
+ * Returns true if the lead belongs to the Restaurants, Bars & Multi-Unit Dining vertical
+ * (including both independent restaurants/bars and multi-unit QSR/restaurant franchisees).
+ */
+export function isRestaurantLead(lead: {
+  contact_title?: string | null;
+  company_name?: string | null;
+  industry?: string | null;
+  sector?: string | null;
+  service_type?: string | null;
+  departments?: string | null;
+  sub_departments?: string | null;
+}): boolean {
+  const rawSector = String(lead.sector || '').trim().toLowerCase();
+  if (rawSector === 'restaurants' || rawSector === 'restaurant') {
+    return true;
+  }
+  const resolved = classifyLeadSector(lead);
+  return resolved === 'restaurants';
+}
+
+/**
+ * Resolves which sales playbook (Recon, Whisper Card, AI Email Drafter & Drip Templates)
+ * applies to a lead across Property Management, Restaurants, Non-Restaurant Franchises, and Post-Construction.
+ */
+export function resolvePlaybookVertical(lead: {
+  contact_title?: string | null;
+  company_name?: string | null;
+  industry?: string | null;
+  sector?: string | null;
+  service_type?: string | null;
+  departments?: string | null;
+  sub_departments?: string | null;
+}): PlaybookVertical {
+  if (isPropertyOrAssetManagement(lead)) {
+    return 'property_management';
+  }
+  if (isRestaurantLead(lead)) {
+    return 'restaurants';
+  }
+  const rawSector = String(lead.sector || '').trim().toLowerCase();
+  if (rawSector === 'franchise_owners' || classifyLeadSector(lead) === 'franchise_owners') {
+    return 'franchise_owners';
+  }
+  return 'post_construction';
 }

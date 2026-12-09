@@ -12,6 +12,7 @@ import {
   Mail,
   Layers,
   Store,
+  UtensilsCrossed,
   ArrowUpCircle,
   Sparkles,
   Home,
@@ -115,7 +116,7 @@ function mapRowToLead(row, defaultVertical = 'post_construction') {
   const subDepartments = extractField(row, ['subdepartments', 'subdepartment']) || '';
   const employees = extractField(row, ['employees', 'numemployees', 'numberofemployees', 'companysize']) || '';
   const revenue = extractField(row, ['annualrevenue', 'revenue', 'estrevenue']) || '';
-  const industry = extractField(row, ['industry', 'sector']) || 'construction';
+  const rawIndustry = extractField(row, ['industry', 'sector']) || '';
   const linkedin = extractField(row, ['personlinkedinurl', 'linkedinurl', 'linkedin']) || '';
   const website = extractField(row, ['website', 'companywebsite', 'domain', 'url']) || '';
   const technologies = extractField(row, ['technologies', 'tech']) || '';
@@ -126,7 +127,7 @@ function mapRowToLead(row, defaultVertical = 'post_construction') {
     effectiveSector = classifyLeadSector({
       contact_title: title,
       company_name: company,
-      industry,
+      industry: rawIndustry,
       departments,
       sub_departments: subDepartments
     });
@@ -146,16 +147,22 @@ function mapRowToLead(row, defaultVertical = 'post_construction') {
     corporate_phone: corporatePhone,
     employees,
     annual_revenue: revenue,
-    industry,
     address,
     linkedin,
     website,
     technologies: technologies.substring(0, 300),
     sector: effectiveSector,
-    industry: effectiveSector
+    industry: rawIndustry || effectiveSector
   };
 
-  const defaultPrice = effectiveSector === 'post_construction' ? 2500 : effectiveSector === 'franchise_owners' ? 950 : 650;
+  const defaultPrice =
+    effectiveSector === 'post_construction'
+      ? 2500
+      : effectiveSector === 'restaurants'
+      ? 1200
+      : effectiveSector === 'franchise_owners'
+      ? 950
+      : 650;
   const defaultService = effectiveSector === 'post_construction'
     ? 'post_construction_clean'
     : 'commercial_cleaning';
@@ -514,7 +521,7 @@ export default function LeadImporterModal({ isOpen, onClose, onImportSuccess, ex
           <label className="text-[11px] font-bold text-slate-300 block mb-1.5 uppercase tracking-wide">
             Target Classification & Vertical
           </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
             <button
               type="button"
               className={`p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition ${
@@ -531,7 +538,25 @@ export default function LeadImporterModal({ isOpen, onClose, onImportSuccess, ex
                   <span className="text-[9px] px-1 py-0.2 bg-cyan-500/20 text-cyan-300 rounded font-semibold">AI</span>
                 </div>
                 <div className="text-[10px] text-slate-400 mt-0.5 leading-tight">
-                  Auto-sorts Property Mgrs, GCs, Clinics & Franchises.
+                  Auto-sorts Restaurants, Property Mgrs, GCs & Franchises.
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className={`p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition ${
+                vertical === 'restaurants'
+                  ? 'border-rose-500/60 bg-rose-500/10 text-white ring-1 ring-rose-500/30'
+                  : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
+              }`}
+              onClick={() => handleVerticalChange('restaurants')}
+            >
+              <UtensilsCrossed className="w-4 h-4 text-rose-400 mt-0.5 shrink-0" />
+              <div>
+                <div className="text-xs font-bold text-white">Restaurants</div>
+                <div className="text-[10px] text-slate-400 mt-0.5 leading-tight">
+                  Dining, Bars & QSR Franchises ($1,200 target).
                 </div>
               </div>
             </button>

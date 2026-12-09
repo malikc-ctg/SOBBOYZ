@@ -208,6 +208,7 @@ function getSeniorityRank(seniority, position = '') {
 
 const SECTOR_CATEGORY_LABELS = {
   post_construction: 'Post-Construction',
+  restaurants: 'Restaurants & Bars',
   franchise_owners: 'Franchise Owners',
   commercial_office: 'Commercial Offices',
   property_management: 'Property Management',
@@ -223,11 +224,12 @@ function getCategoryLabel(contact) {
     return SECTOR_CATEGORY_LABELS[rawSector];
   }
   const s = `${rawSector} ${contact.industry || ''} ${contact.service_type || ''}`.toLowerCase();
+  if (s.includes('restaurant') || s.includes('qsr') || s.includes('dining') || s.includes('bistro') || s.includes('cafe') || s.includes('bar & grill') || s.includes('food service')) return 'Restaurants & Bars';
   if (s.includes('franchise') || s.includes('multi-unit')) return 'Franchise Owners';
   if (s.includes('property') || s.includes('real estate') || s.includes('condo') || s.includes('hoa') || s.includes('landlord')) return 'Property Management';
   if (s.includes('industrial') || s.includes('warehouse') || s.includes('logistics') || s.includes('manufacturing')) return 'Industrial & Warehouses';
   if (s.includes('medical') || s.includes('healthcare') || s.includes('clinic') || s.includes('dental') || s.includes('hospital')) return 'Medical & Healthcare';
-  if (s.includes('retail') || s.includes('hospitality') || s.includes('restaurant') || s.includes('hotel') || s.includes('gym') || s.includes('fitness')) return 'Retail & Hospitality';
+  if (s.includes('retail') || s.includes('hospitality') || s.includes('hotel') || s.includes('gym') || s.includes('fitness')) return 'Retail & Hospitality';
   if (s.includes('office') || s.includes('corporate') || s.includes('financial') || s.includes('law')) return 'Commercial Offices';
   return 'Post-Construction';
 }

@@ -1,6 +1,6 @@
 import { FOLLOWUP_CONFIG, resolveRepConfig } from './config';
 import { TEMPLATES, TemplateContext } from './templates';
-import { isPropertyOrAssetManagement } from '@/lib/sales/sectorUtils';
+import { resolvePlaybookVertical } from '@/lib/sales/sectorUtils';
 import {
   toTorontoDate,
   formatTorontoDay,
@@ -182,7 +182,7 @@ export function renderEmail(input: RenderInput): RenderResult {
   const repFirstName = parseFirstName(repName) || 'Malik';
   const callDaySimple = formatPastDaySimple(anchorDate, now);
 
-  const isPropMgmt = isPropertyOrAssetManagement({
+  const vertical = resolvePlaybookVertical({
     contact_title: input.lead.contact_title || ctx.contact_title,
     company_name: input.lead.company_name || ctx.company_name,
     sector: input.lead.sector || ctx.sector,
@@ -214,7 +214,9 @@ export function renderEmail(input: RenderInput): RenderResult {
     rep_first_name: repFirstName,
     call_day_simple: callDaySimple,
     proof_sentence: cleanSnippet(ctx.proof_sentence, 280),
-    is_property_management: isPropMgmt,
+    is_property_management: vertical === 'property_management',
+    is_restaurant: vertical === 'restaurants',
+    is_franchise: vertical === 'franchise_owners',
   };
 
   const rendered = templateFn(tCtx);
