@@ -4,6 +4,29 @@ import { nextLeadStatus } from '@/lib/sales/followups/leadStatus';
 import { recordInboundSignal } from '@/lib/sales/followups/executor';
 import crypto from 'crypto';
 
+async function fetchAllLeadsForQuo(supabase: any): Promise<any[]> {
+  const PAGE_SIZE = 1000;
+  const MAX_ROWS = 50000;
+  const rows: any[] = [];
+  let offset = 0;
+
+  while (offset < MAX_ROWS) {
+    const { data: batch, error } = await supabase
+      .from('leads')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(offset, offset + PAGE_SIZE - 1);
+
+    if (error || !batch || batch.length === 0) break;
+    rows.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+    offset += PAGE_SIZE;
+  }
+
+  return rows;
+}
+
 /**
  * Verifies Quo / OpenPhone webhook signature or secret header
  */
@@ -230,10 +253,7 @@ export async function POST(request: NextRequest) {
       const quoContactName = extractQuoContactName(call, eventData, body);
 
       // Look up matching lead in Supabase across all active leads
-      const { data: allLeads } = await supabase
-        .from('leads')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const allLeads = await fetchAllLeadsForQuo(supabase);
 
       let matchedLead = (allLeads || []).find((l: any) => {
         if (cleanPhone(l.customer_phone) === cleanTarget) return true;
@@ -403,7 +423,7 @@ export async function POST(request: NextRequest) {
           // If transcript/summary arrives out of order before call.completed, create the event immediately so it's never lost!
           const rawTargetPhone = eventData.to || eventData.from || eventData.destination || eventData.source || eventData.phoneNumber || '';
           const cleanTarget = cleanPhone(rawTargetPhone);
-          const { data: allLeads } = await supabase.from('leads').select('*').order('created_at', { ascending: false });
+          const allLeads = await fetchAllLeadsForQuo(supabase);
           const matchedLead = cleanTarget ? (allLeads || []).find((l: any) => cleanPhone(l.customer_phone) === cleanTarget) : null;
           const eventId = crypto.randomUUID();
           const newPayload: any = {

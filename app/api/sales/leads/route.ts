@@ -27,6 +27,41 @@ const normalizeComp = (name: string) => {
     .trim();
 };
 
+const LEADS_PAGE_SIZE = 1000;
+const LEADS_MAX_ROWS = 50000;
+
+async function fetchAllLeadsPaginated(
+  supabase: any,
+  options: { b2bOnly?: boolean } = {}
+): Promise<{ data: any[]; error: any }> {
+  const rows: any[] = [];
+  let offset = 0;
+
+  while (offset < LEADS_MAX_ROWS) {
+    let query = supabase
+      .from('leads')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(offset, offset + LEADS_PAGE_SIZE - 1);
+
+    if (options.b2bOnly) {
+      query = query.or('source.in.(phone_sales_os,contact_import,apollo),company_name.ilike.%Apex Edge%');
+    }
+
+    const { data: batch, error } = await query;
+    if (error) {
+      return { data: rows, error };
+    }
+    if (!batch || batch.length === 0) break;
+    rows.push(...batch);
+    if (batch.length < LEADS_PAGE_SIZE) break;
+    offset += LEADS_PAGE_SIZE;
+  }
+
+  return { data: rows, error: null };
+}
+
 export async function GET(request: NextRequest) {
   try {
     const auth = await requireAuth();
@@ -36,12 +71,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const filter = searchParams.get('filter') || 'all'; // all, hot, construction, callbacks, walkthroughs, missing_info
 
-    // 1. Fetch B2B Commercial Phone & Imported leads
-    const { data: leads, error: leadsError } = await supabase
-      .from('leads')
-      .select('*')
-      .or('source.in.(phone_sales_os,contact_import,apollo),company_name.ilike.%Apex Edge%')
-      .order('created_at', { ascending: false });
+    // 1. Fetch ALL B2B Commercial Phone & Imported leads across 1,000-row PostgREST pages
+    const { data: leads, error: leadsError } = await fetchAllLeadsPaginated(supabase, { b2bOnly: true });
 
     if (leadsError) {
       console.error('[API /api/sales/leads] B2B Leads query error:', leadsError);
@@ -253,7 +284,9 @@ export async function GET(request: NextRequest) {
         linkedin: intel.linkedin || '',
         website: intel.website || '',
         technologies: intel.technologies || '',
-        ai_recon: intel.ai_recon || null,
+        // Omit heavy cached ai_recon blobs on bulk board rows (LeadDossierModal lazy-loads via /api/sales/followups/ai-draft)
+        // so scaling past 1,000+ leads stays fast and well under Vercel's 4.5 MB response limit.
+        ai_recon: ['walkthrough_booked', 'quoted', 'won'].includes(resolvedStatus) ? (intel.ai_recon || null) : null,
         last_autopilot: intel.last_autopilot || null,
       };
     });
@@ -476,11 +509,8 @@ export async function POST(request: NextRequest) {
     const supabase = await createServiceClient();
     const body = await request.json();
 
-    // Fetch existing leads for fast duplicate detection
-    const { data: existingLeads } = await supabase
-      .from('leads')
-      .select('*')
-      .order('created_at', { ascending: false });
+    // Fetch all existing leads across 1,000-row PostgREST pages for accurate duplicate detection
+    const { data: existingLeads } = await fetchAllLeadsPaginated(supabase);
 
     const allKnownLeads: any[] = [...(existingLeads || [])];
 

@@ -58,13 +58,26 @@ export async function GET() {
 
     const supabase = await createServiceClient();
 
-    // 1. Fetch all leads that are either on the vendor_list OR are commercial B2B leads OR bid_tender
-    const { data: allLeads, error } = await supabase
-      .from('leads')
-      .select('*')
-      .order('updated_at', { ascending: false });
+    // 1. Fetch all leads across 1,000-row PostgREST pages so older vendor_list / B2B leads are never truncated
+    const PAGE_SIZE = 1000;
+    const MAX_ROWS = 50000;
+    const allLeads: any[] = [];
+    let offset = 0;
 
-    if (error) throw error;
+    while (offset < MAX_ROWS) {
+      const { data: batch, error } = await supabase
+        .from('leads')
+        .select('*')
+        .order('updated_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(offset, offset + PAGE_SIZE - 1);
+
+      if (error) throw error;
+      if (!batch || batch.length === 0) break;
+      allLeads.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
+      offset += PAGE_SIZE;
+    }
 
     // Identify all company keys that have been rolled into Vendor Lists & Tenders
     const vendorCompanyKeys = new Set<string>();

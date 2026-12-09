@@ -9,23 +9,41 @@ import {
 
 /**
  * Helper to fetch either B2B Sales OS leads or Inbound CRM leads (or all leads)
+ * Paginates past Supabase's 1,000-row PostgREST cap with deterministic tie-breaking.
  */
 async function fetchTargetLeads(supabase: any, scope: string) {
-  let query = supabase.from('leads').select('*').order('created_at', { ascending: false });
+  const PAGE_SIZE = 1000;
+  const MAX_ROWS = 50000;
+  const allRows: any[] = [];
+  let offset = 0;
 
-  if (scope === 'b2b') {
-    query = query.or('source.in.(phone_sales_os,contact_import,apollo),company_name.ilike.%Apex Edge%');
-  } else if (scope === 'inbound') {
-    query = query
-      .neq('source', 'quo_telephony')
-      .neq('status', 'vendor_list')
-      .not('source', 'ilike', '%quo%')
-      .not('source', 'in', '(contact_import,phone_sales_os,apollo,bid_tender,vendor_list)');
+  while (offset < MAX_ROWS) {
+    let query = supabase
+      .from('leads')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(offset, offset + PAGE_SIZE - 1);
+
+    if (scope === 'b2b') {
+      query = query.or('source.in.(phone_sales_os,contact_import,apollo),company_name.ilike.%Apex Edge%');
+    } else if (scope === 'inbound') {
+      query = query
+        .neq('source', 'quo_telephony')
+        .neq('status', 'vendor_list')
+        .not('source', 'ilike', '%quo%')
+        .not('source', 'in', '(contact_import,phone_sales_os,apollo,bid_tender,vendor_list)');
+    }
+
+    const { data: batch, error } = await query;
+    if (error) throw error;
+    if (!batch || batch.length === 0) break;
+    allRows.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+    offset += PAGE_SIZE;
   }
 
-  const { data, error } = await query;
-  if (error) throw error;
-  return data || [];
+  return allRows;
 }
 
 /**
