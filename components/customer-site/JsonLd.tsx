@@ -98,3 +98,44 @@ export function FaqJsonLd({ items }: { items: { q: string; a: string }[] }) {
     />
   );
 }
+
+export function BlogPostingJsonLd({
+  title,
+  description,
+  path,
+  date,
+}: {
+  title: string;
+  description: string;
+  path: string;
+  date: string;
+}) {
+  const url = `${company.siteUrl}${path}`;
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: title,
+    description,
+    url,
+    mainEntityOfPage: url,
+    datePublished: date,
+    dateModified: date,
+    inLanguage: 'en-CA',
+    image: `${company.siteUrl}${company.logo}`,
+    author: { '@type': 'Organization', '@id': LOCAL_BUSINESS_ID, name: company.name, url: company.siteUrl },
+    publisher: {
+      '@type': 'Organization',
+      '@id': LOCAL_BUSINESS_ID,
+      name: company.name,
+      url: company.siteUrl,
+      logo: { '@type': 'ImageObject', url: `${company.siteUrl}${company.logo}` },
+    },
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+    />
+  );
+}
