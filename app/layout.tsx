@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Oswald, Source_Serif_4 } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/sonner';
 
@@ -11,6 +11,20 @@ import MetricoolScript from '@/components/shared/MetricoolScript';
 import { AppearanceProvider } from '@/lib/theme/AppearanceProvider';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+
+const oswald = Oswald({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-oswald',
+  display: 'swap',
+});
+
+const sourceSerif = Source_Serif_4({
+  subsets: ['latin'],
+  weight: ['400', '600'],
+  variable: '--font-source-serif',
+  display: 'swap',
+});
 
 const rustic = localFont({
   src: './fonts/Rustic Printed Regular.ttf',
@@ -49,7 +63,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${rustic.variable} ${brice.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${rustic.variable} ${brice.variable} ${oswald.variable} ${sourceSerif.variable}`}>
       <head>
         <script
           dangerouslySetInnerHTML={{

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { company, nav, quoteTargetFor } from '@/content/site';
+import { nav, quoteTargetFor } from '@/content/site';
 import { visibleProjects } from '@/content/projects';
 
 function normalizePath(pathname: string): string {
@@ -32,8 +32,15 @@ export function SiteHeader() {
       }
       lastScrollY = currentScrollY;
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const hasProjects = visibleProjects().length > 0;
@@ -43,31 +50,28 @@ export function SiteHeader() {
   return (
     <header className={`cs-header${hideHeader ? ' hide' : ''}`}>
       <div className="wrap hd">
-        <Link className="logo" href="/">
-          <img
-            src="/nav-logo.png?v=2"
-            alt={nav.logoAlt}
-            style={{ height: '22px', width: 'auto', display: 'block' }}
-          />
+        <Link className="logo" href="/" onClick={() => setMenuOpen(false)}>
+          <img src="/nav-logo.png?v=2" alt={nav.logoAlt} />
         </Link>
 
-        <nav className={`cs-nav${menuOpen ? ' open' : ''}`}>
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={cleanPath === l.href ? 'active' : ''}
-              onClick={() => setMenuOpen(false)}
-            >
-              {l.label}
-            </Link>
-          ))}
+        <nav className={`cs-nav${menuOpen ? ' open' : ''}`} aria-label="Main navigation">
+          {links.map((l) => {
+            const isActive = cleanPath === l.href;
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                className={isActive ? 'active' : ''}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => setMenuOpen(false)}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="hd-cta">
-          <a className="hd-phone" href={company.phoneTel}>
-            {company.phoneDisplay}
-          </a>
           {ctaHref.startsWith('#') ? (
             <a className="btn btn-solid" href={ctaHref}>
               {nav.cta}
@@ -78,9 +82,11 @@ export function SiteHeader() {
             </Link>
           )}
           <button
-            className="burger"
+            type="button"
+            className={`burger${menuOpen ? ' open' : ''}`}
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label={nav.menuLabel}
+            aria-expanded={menuOpen}
           >
             <i />
             <i />
