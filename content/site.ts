@@ -154,6 +154,7 @@ export const footer = {
     links: [
       { href: '/projects', label: 'Projects', requiresProjects: true },
       { href: '/vendor-info', label: 'Vendor info' },
+      { href: '/blog', label: 'Blog' },
       { href: '/apply', label: 'Careers' },
       { href: '/terms', label: 'Terms' },
       { href: '/privacy', label: 'Privacy' },
@@ -237,6 +238,11 @@ export const seo: Record<string, { title: string; description: string }> = {
     title: 'Vendor and Prequalification Information | Sea of Blue',
     description:
       'Insurance, WSIB, Health and Safety and supervision documents for general contractors and property managers.',
+  },
+  '/blog': {
+    title: 'Cleaning Guides for Contractors and Businesses | Sea of Blue Blog',
+    description:
+      'Practical cleaning guides for GTA contractors, property managers and businesses, from the Sea of Blue crew in Milton.',
   },
   '/quote': {
     title: 'Get a Cleaning Quote | Sea of Blue',

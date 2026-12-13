@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { sortedPosts } from '@/content/blog';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://seaofblue.ca';
@@ -14,6 +15,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/property-management', lastModified: '2026-12-12', changeFrequency: 'weekly', priority: 0.9 },
     { path: '/commercial', lastModified: '2026-12-12', changeFrequency: 'weekly', priority: 0.9 },
     { path: '/residential', lastModified: '2026-12-12', changeFrequency: 'weekly', priority: 0.9 },
+    { path: '/quote', lastModified: '2026-12-12', changeFrequency: 'monthly', priority: 0.8 },
+    { path: '/blog', lastModified: sortedPosts()[0]?.date ?? '2026-12-12', changeFrequency: 'weekly', priority: 0.6 },
+    ...sortedPosts().map((p) => ({
+      path: `/blog/${p.slug}`,
+      lastModified: p.date,
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    })),
     { path: '/vendor-info', lastModified: '2026-12-01', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/apply', lastModified: '2026-12-12', changeFrequency: 'monthly', priority: 0.6 },
     { path: '/terms', lastModified: '2026-12-01', changeFrequency: 'yearly', priority: 0.3 },
