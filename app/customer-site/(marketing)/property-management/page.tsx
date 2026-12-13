@@ -1,7 +1,7 @@
 import { show } from '@/content/flags';
 import { company, pmClients, propertyManagement } from '@/content/site';
 import { buildMetadata } from '@/lib/seo-metadata';
-import { FaqJsonLd } from '@/components/customer-site/JsonLd';
+import { FaqJsonLd, ServiceJsonLd } from '@/components/customer-site/JsonLd';
 import { LeadForm } from '@/components/customer-site/LeadForm';
 import { ScrollReveal } from '@/components/customer-site/ScrollReveal';
 import { WaveCut } from '@/components/customer-site/WaveCut';
@@ -14,6 +14,11 @@ export default function PropertyManagementPage() {
 
   return (
     <>
+      <ServiceJsonLd
+        name="Property management cleaning"
+        description={propertyManagement.hero.lede}
+        path="/property-management"
+      />
       <FaqJsonLd items={propertyManagement.faq} />
 
       {/* ========== PAGE HERO ========== */}

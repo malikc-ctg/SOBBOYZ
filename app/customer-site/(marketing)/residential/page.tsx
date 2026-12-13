@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ADD_ONS } from '@/lib/pricing/constants';
 import { company, residential } from '@/content/site';
 import { buildMetadata } from '@/lib/seo-metadata';
-import { FaqJsonLd } from '@/components/customer-site/JsonLd';
+import { FaqJsonLd, ServiceJsonLd } from '@/components/customer-site/JsonLd';
 import { ScrollReveal } from '@/components/customer-site/ScrollReveal';
 import { WaveCut } from '@/components/customer-site/WaveCut';
 
@@ -21,6 +21,11 @@ export default function ResidentialPage() {
 
   return (
     <>
+      <ServiceJsonLd
+        name={residential.hero.kicker}
+        description={residential.hero.lede}
+        path="/residential"
+      />
       <FaqJsonLd items={faqItems} />
 
       {/* ========== PAGE HERO ========== */}

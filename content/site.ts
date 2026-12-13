@@ -38,12 +38,11 @@ export const company = {
   backgroundCheckedConfirmed: false,
   siteUrl: 'https://seaofblue.ca',
   logo: '/logo.png',
-  /** [CONFIRM] fill in real profile URLs. Empty strings are left out of schema. */
+  googleBusinessUrl: 'https://share.google/idwG7L4C73wcwCYFw',
   social: {
-    googleBusinessProfile: '',
-    facebook: '',
-    instagram: '',
-    tiktok: '',
+    instagram: 'https://www.instagram.com/seaofbluecanada/',
+    facebook: 'https://www.facebook.com/profile.php?id=61590936483331',
+    tiktok: 'https://www.tiktok.com/@seaofbluecanada',
   },
 };
 
@@ -62,6 +61,22 @@ export const serviceAreas = {
     'Scarborough', 'Oakville', 'Burlington', 'Milton', 'Pickering',
   ],
   byProject: ['Kitchener', 'Waterloo', 'Cambridge', 'Guelph', 'Hamilton', 'Barrie'],
+  schema: [
+    'Milton',
+    'Mississauga',
+    'Oakville',
+    'Burlington',
+    'Brampton',
+    'Toronto',
+    'Hamilton',
+    'Halton Hills',
+    'Guelph',
+    'Cambridge',
+    'Markham',
+    'Richmond Hill',
+    'Pickering',
+    'Oshawa',
+  ],
 };
 
 /* ------------------------------------------------------------------ */
@@ -148,6 +163,12 @@ export const footer = {
     heading: 'Contact',
     call: `Call ${company.phoneDisplay}`,
     text: 'Text us',
+  },
+  socialLabels: {
+    instagram: 'Instagram',
+    facebook: 'Facebook',
+    tiktok: 'TikTok',
+    googleReviews: 'Google reviews',
   },
   copyright: `© 2026 ${company.legalName} All rights reserved.`,
   location: 'Milton, Ontario.',
@@ -326,8 +347,8 @@ export const commercialClients: ClientItem[] = [
 export const home = {
   hero: {
     kicker: 'Cleaning and facility services, GTA',
-    h1Line1: 'Trusted Hands,',
-    h1Line2: 'Flawless Finish.',
+    h1: 'Cleaning and facility services in Milton and the GTA',
+    tagline: company.slogan,
     lede: company.positioning,
     primaryCta: 'Get a quote',
     secondaryCta: 'Text us instead',

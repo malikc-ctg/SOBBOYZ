@@ -3,6 +3,18 @@
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
 
+function isChunkLoadError(error: Error): boolean {
+  const name = error?.name ?? '';
+  const message = error?.message ?? '';
+  return (
+    name === 'ChunkLoadError' ||
+    /ChunkLoadError/i.test(message) ||
+    /Loading chunk/i.test(message) ||
+    /Loading CSS chunk/i.test(message) ||
+    /Failed to fetch dynamically imported module/i.test(message)
+  );
+}
+
 export default function GlobalError({
   error,
   reset,
@@ -11,35 +23,89 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
+    if (isChunkLoadError(error)) {
+      try {
+        const key = `sob_chunk_reload:${window.location.pathname}`;
+        if (!window.sessionStorage.getItem(key)) {
+          window.sessionStorage.setItem(key, '1');
+          window.location.reload();
+          return;
+        }
+      } catch {
+        // Ignore storage errors to avoid reload loops
+      }
+    }
     Sentry.captureException(error);
   }, [error]);
 
   return (
     <html lang="en">
-      <body className="flex min-h-screen flex-col items-center justify-center bg-slate-950 text-slate-100 p-4">
-        <div className="max-w-md w-full text-center space-y-4 rounded-xl border border-slate-800 bg-slate-900/80 p-8 shadow-2xl backdrop-blur">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10 text-red-400 text-xl font-bold">
-            !
-          </div>
-          <h2 className="text-2xl font-bold text-slate-100">Application Error</h2>
-          <p className="text-sm text-slate-400">
-            A critical application error occurred. The incident has been automatically captured for investigation.
-          </p>
-          {error.digest && (
-            <p className="text-xs font-mono text-slate-500">Incident ID: {error.digest}</p>
-          )}
-          <div className="pt-2 flex justify-center gap-3">
-            <button
-              onClick={() => reset()}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-white font-medium text-sm transition"
+      <body
+        style={{
+          margin: 0,
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '24px',
+          backgroundColor: '#0A2E4E',
+          color: '#F4EFE3',
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: '440px',
+            width: '100%',
+            textAlign: 'center',
+            padding: '32px 28px',
+            backgroundColor: '#071F36',
+            border: '1px solid rgba(244, 239, 227, 0.18)',
+          }}
+        >
+          <h1 style={{ fontSize: '22px', margin: '0 0 12px', color: '#FFFFFF' }}>
+            Sea of Blue
+          </h1>
+          <p style={{ fontSize: '15px', lineHeight: 1.6, margin: '0 0 20px', color: '#C9D8E8' }}>
+            Sorry, this page had trouble loading. Please reload the page or call/text us at{' '}
+            <a
+              href="tel:+14374751622"
+              style={{ color: '#FFFFFF', fontWeight: 600, textDecoration: 'underline' }}
             >
-              Try Again
+              437-475-1622
+            </a>
+            .
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => reset()}
+              style={{
+                padding: '10px 18px',
+                backgroundColor: '#F4EFE3',
+                color: '#0A2E4E',
+                border: 'none',
+                fontWeight: 600,
+                fontSize: '14px',
+                cursor: 'pointer',
+              }}
+            >
+              Try again
             </button>
             <button
+              type="button"
               onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 font-medium text-sm transition"
+              style={{
+                padding: '10px 18px',
+                backgroundColor: 'transparent',
+                color: '#F4EFE3',
+                border: '1px solid rgba(244, 239, 227, 0.45)',
+                fontWeight: 600,
+                fontSize: '14px',
+                cursor: 'pointer',
+              }}
             >
-              Reload
+              Reload page
             </button>
           </div>
         </div>

@@ -23,11 +23,8 @@ export function HomeHero({ initialPath }: { initialPath?: QuotePath | null }) {
           <span className="kicker rev" style={{ color: 'var(--mist)' }}>
             {home.hero.kicker}
           </span>
-          <h1 className="rev d1">
-            {home.hero.h1Line1}
-            <br />
-            <em>{home.hero.h1Line2}</em>
-          </h1>
+          <h1 className="rev d1">{home.hero.h1}</h1>
+          <h2 className="hero-sub rev d1">{home.hero.tagline}</h2>
           <p className="lede rev d2">{home.hero.lede}</p>
           <div className="hero-ctas rev d3">
             <a className="btn btn-cream" href="#quote">

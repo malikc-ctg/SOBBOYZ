@@ -1,34 +1,71 @@
 import { company, serviceAreas, showEmail, showHours } from '@/content/site';
 
-export function LocalBusinessJsonLd() {
-  const sameAs = Object.values(company.social).filter(Boolean);
-  const allCities = Array.from(
-    new Set([
-      ...serviceAreas.residential,
-      ...serviceAreas.commercial,
-      ...serviceAreas.byProject,
-    ])
-  );
+const LOCAL_BUSINESS_ID = `${company.siteUrl}/#localbusiness`;
 
-  const schema: Record<string, unknown> = {
-    '@context': 'https://schema.org',
+function buildAreaServed() {
+  return serviceAreas.schema.map((city) => ({
+    '@type': 'City',
+    name: city,
+  }));
+}
+
+function buildProviderRef() {
+  return {
     '@type': 'LocalBusiness',
+    '@id': LOCAL_BUSINESS_ID,
     name: company.name,
+    legalName: company.legalName,
     url: company.siteUrl,
     telephone: company.phoneE164,
-    ...(showEmail() ? { email: company.email } : {}),
     address: {
       '@type': 'PostalAddress',
       addressLocality: company.locality,
       addressRegion: company.region,
       addressCountry: company.country,
     },
-    areaServed: allCities.map((city) => ({
-      '@type': 'City',
-      name: city,
-    })),
+  };
+}
+
+export function LocalBusinessJsonLd() {
+  const sameAs = [
+    company.googleBusinessUrl,
+    ...Object.values(company.social),
+  ].filter(Boolean);
+
+  const schema: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    ...buildProviderRef(),
+    ...(showEmail() ? { email: company.email } : {}),
+    areaServed: buildAreaServed(),
     ...(showHours() ? { openingHours: company.openingHoursSchema } : {}),
     ...(sameAs.length > 0 ? { sameAs } : {}),
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+    />
+  );
+}
+
+export function ServiceJsonLd({
+  name,
+  description,
+  path,
+}: {
+  name: string;
+  description: string;
+  path: string;
+}) {
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name,
+    description,
+    url: `${company.siteUrl}${path}`,
+    provider: buildProviderRef(),
+    areaServed: buildAreaServed(),
   };
 
   return (

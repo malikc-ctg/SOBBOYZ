@@ -1,6 +1,7 @@
 import { show } from '@/content/flags';
 import { commercial, commercialClients, company } from '@/content/site';
 import { buildMetadata } from '@/lib/seo-metadata';
+import { ServiceJsonLd } from '@/components/customer-site/JsonLd';
 import { LeadForm } from '@/components/customer-site/LeadForm';
 import { ScrollReveal } from '@/components/customer-site/ScrollReveal';
 import { WaveCut } from '@/components/customer-site/WaveCut';
@@ -14,6 +15,11 @@ export default function CommercialPage() {
 
   return (
     <>
+      <ServiceJsonLd
+        name={commercial.hero.kicker}
+        description={commercial.hero.lede}
+        path="/commercial"
+      />
       {/* ========== PAGE HERO ========== */}
       <section className="pagehero">
         <div className="wrap">

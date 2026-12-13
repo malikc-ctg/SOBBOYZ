@@ -8,6 +8,21 @@ export function SiteFooter() {
     (l) => !l.requiresProjects || hasProjects
   );
 
+  const socialItems = [
+    company.social.instagram
+      ? { href: company.social.instagram, label: footer.socialLabels.instagram }
+      : null,
+    company.social.facebook
+      ? { href: company.social.facebook, label: footer.socialLabels.facebook }
+      : null,
+    company.social.tiktok
+      ? { href: company.social.tiktok, label: footer.socialLabels.tiktok }
+      : null,
+    company.googleBusinessUrl
+      ? { href: company.googleBusinessUrl, label: footer.socialLabels.googleReviews }
+      : null,
+  ].filter((item): item is { href: string; label: string } => Boolean(item));
+
   return (
     <footer className="cs-footer">
       <div className="wrap">
@@ -25,6 +40,20 @@ export function SiteFooter() {
               <strong style={{ color: 'var(--cream)' }}>{footer.serviceAreasHeading}:</strong>{' '}
               {footer.serviceAreasText()}
             </p>
+            {socialItems.length > 0 && (
+              <div className="ft-social">
+                {socialItems.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
           <div>
             <h4>{footer.services.heading}</h4>

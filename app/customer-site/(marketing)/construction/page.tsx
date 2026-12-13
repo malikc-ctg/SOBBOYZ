@@ -3,7 +3,7 @@ import { show } from '@/content/flags';
 import { company, construction } from '@/content/site';
 import { projectBySlug, projectCat } from '@/content/projects';
 import { buildMetadata } from '@/lib/seo-metadata';
-import { FaqJsonLd } from '@/components/customer-site/JsonLd';
+import { FaqJsonLd, ServiceJsonLd } from '@/components/customer-site/JsonLd';
 import { LeadForm } from '@/components/customer-site/LeadForm';
 import { ScrollReveal } from '@/components/customer-site/ScrollReveal';
 import { WaveCut } from '@/components/customer-site/WaveCut';
@@ -18,6 +18,11 @@ export default function ConstructionPage() {
 
   return (
     <>
+      <ServiceJsonLd
+        name={construction.hero.kicker}
+        description={construction.hero.lede}
+        path="/construction"
+      />
       <FaqJsonLd items={faqItems} />
 
       {/* ========== PAGE HERO ========== */}
