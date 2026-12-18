@@ -5,6 +5,7 @@ import { ServiceJsonLd } from '@/components/customer-site/JsonLd';
 import { LeadForm } from '@/components/customer-site/LeadForm';
 import { ScrollReveal } from '@/components/customer-site/ScrollReveal';
 import { WaveCut } from '@/components/customer-site/WaveCut';
+import { CityLinks } from '@/components/customer-site/CityLinks';
 
 export const metadata = buildMetadata('/commercial');
 
@@ -138,6 +139,8 @@ export default function CommercialPage() {
           </div>
         </section>
       )}
+
+      <CityLinks service="commercial" />
 
       {/* ========== WALKTHROUGH FORM ========== */}
       <section className="cs-block">

@@ -5,6 +5,7 @@ import { buildMetadata } from '@/lib/seo-metadata';
 import { FaqJsonLd, ServiceJsonLd } from '@/components/customer-site/JsonLd';
 import { ScrollReveal } from '@/components/customer-site/ScrollReveal';
 import { WaveCut } from '@/components/customer-site/WaveCut';
+import { CityLinks } from '@/components/customer-site/CityLinks';
 
 export const metadata = buildMetadata('/residential');
 
@@ -129,6 +130,8 @@ export default function ResidentialPage() {
           </ScrollReveal>
         </div>
       </section>
+
+      <CityLinks service="residential" />
 
       {/* ========== FAQ ========== */}
       <section className="cs-block" style={{ paddingTop: 0 }}>

@@ -5,6 +5,7 @@ import { FaqJsonLd, ServiceJsonLd } from '@/components/customer-site/JsonLd';
 import { LeadForm } from '@/components/customer-site/LeadForm';
 import { ScrollReveal } from '@/components/customer-site/ScrollReveal';
 import { WaveCut } from '@/components/customer-site/WaveCut';
+import { CityLinks } from '@/components/customer-site/CityLinks';
 
 export const metadata = buildMetadata('/property-management');
 
@@ -153,6 +154,8 @@ export default function PropertyManagementPage() {
           </ScrollReveal>
         </div>
       </section>
+
+      <CityLinks service="property-management" />
 
       {/* ========== FORM ========== */}
       <section className="cs-block" style={{ paddingTop: 0 }}>

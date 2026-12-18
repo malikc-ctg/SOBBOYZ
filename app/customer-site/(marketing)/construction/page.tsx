@@ -7,6 +7,7 @@ import { FaqJsonLd, ServiceJsonLd } from '@/components/customer-site/JsonLd';
 import { LeadForm } from '@/components/customer-site/LeadForm';
 import { ScrollReveal } from '@/components/customer-site/ScrollReveal';
 import { WaveCut } from '@/components/customer-site/WaveCut';
+import { CityLinks } from '@/components/customer-site/CityLinks';
 
 export const metadata = buildMetadata('/construction');
 
@@ -198,6 +199,8 @@ export default function ConstructionPage() {
           </ScrollReveal>
         </div>
       </section>
+
+      <CityLinks service="construction" />
 
       {/* ========== BID REQUEST FORM ========== */}
       <section className="cs-block" style={{ paddingTop: 0 }}>
