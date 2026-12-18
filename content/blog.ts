@@ -166,6 +166,109 @@ export const posts: BlogPost[] = [
       },
     ],
   },
+  {
+    slug: 'office-cleaning-milton-halton',
+    title: 'Office Cleaning in Milton and Halton: How to Set the Right Schedule and Scope',
+    description:
+      'How often an office in Milton, Oakville, Burlington or Halton Hills should be cleaned, what a written cleaning scope should list, and what to ask a cleaning company before you sign.',
+    date: '2026-12-18',
+    relatedService: { href: '/commercial', label: 'See our commercial cleaning services' },
+    cta: {
+      heading: 'Want a cleaning plan for your office?',
+      text: 'Book a walkthrough and we will send a written scope with per-visit pricing.',
+      href: '/commercial#cform',
+      label: 'Book a walkthrough',
+    },
+    body: [
+      {
+        type: 'p',
+        text: 'Most office cleaning complaints are not about effort. They come from a scope nobody wrote down and a schedule that does not match how the office is actually used.',
+      },
+      {
+        type: 'p',
+        text: 'This guide covers how often an office in Milton or elsewhere in Halton should be cleaned, what the written scope should list, and what to ask a cleaning company before you sign anything.',
+      },
+      { type: 'h2', text: 'How often should your office be cleaned?' },
+      {
+        type: 'p',
+        text: 'There is no single right answer. Frequency depends on how many people use the space each day, whether clients visit, and how quickly the washrooms and kitchen get used up. These are the schedules we see work most often:',
+      },
+      {
+        type: 'ul',
+        items: [
+          { label: 'Small professional office:', text: 'Law, accounting, insurance or real estate offices with a handful of staff usually do well with a weekly or bi-weekly clean.' },
+          { label: 'Office with daily client traffic:', text: 'Reception areas, meeting rooms and washrooms that clients see every day usually need cleaning several times a week.' },
+          { label: 'Clinics and busy shared offices:', text: 'Exam rooms, waiting areas and shared washrooms are usually cleaned nightly.' },
+          { label: 'Office space beside a warehouse:', text: 'Many businesses in Milton have offices attached to industrial units. The office side is often cleaned weekly, with washrooms and lunch rooms done more often.' },
+        ],
+      },
+      {
+        type: 'p',
+        text: 'A good test: if the washrooms or kitchen look used by midweek, the schedule is too thin for that part of the office. You can raise the frequency for those rooms without paying to clean every desk more often.',
+      },
+      { type: 'h2', text: 'What a written cleaning scope should list' },
+      {
+        type: 'p',
+        text: 'The scope is the document that settles every "I thought that was included" conversation. It should name each area and what gets done there on each visit.',
+      },
+      {
+        type: 'ul',
+        items: [
+          { label: 'Work areas:', text: 'Clear desk surfaces, shared tables, door handles, light switches and other high-touch points.' },
+          { label: 'Washrooms:', text: 'Toilets, sinks, mirrors, partitions, floors and restocking of paper and soap.' },
+          { label: 'Kitchen or lunch room:', text: 'Counters, sink, table tops, outside of appliances and the microwave.' },
+          { label: 'Floors:', text: 'Vacuuming carpet and mopping hard floors in every listed room.' },
+          { label: 'Garbage and recycling:', text: 'Emptied, relined and taken to the building bin or the spot you choose.' },
+        ],
+      },
+      {
+        type: 'p',
+        text: 'Then list the periodic work separately, with how often it happens: baseboards, vents, interior glass, carpet cleaning, strip and wax on hard floors and window cleaning. Periodic work is where most surprise invoices come from, so it should be priced in the proposal, not added later.',
+      },
+      { type: 'h2', text: 'After hours or during the day?' },
+      {
+        type: 'p',
+        text: 'Most offices are cleaned after closing so nobody works around a vacuum. That means sorting out access before the first visit: keys or fobs, the alarm code, which doors to lock and where to leave anything the crew finds.',
+      },
+      {
+        type: 'p',
+        text: 'If your office is in a multi-tenant building in Oakville or Burlington, check the building rules first. Many property managers limit after-hours access and ask every vendor for a certificate of insurance naming the landlord before they start.',
+      },
+      { type: 'h2', text: 'What to ask a cleaning company before you sign' },
+      {
+        type: 'ol',
+        items: [
+          { label: 'Who checks the work?', text: 'Ask how quality is checked between visits, not only how the crew is trained.' },
+          { label: 'What happens when a cleaner is out?', text: 'You want a clear answer on cover, and on whether you pay for a visit that does not happen.' },
+          { label: 'How do I report a missed item?', text: 'Ask for the process and the time limit, so a miss gets fixed instead of argued about.' },
+          { label: 'Are you insured and WSIB registered?', text: 'Ask for the certificate of insurance and WSIB clearance before the first visit, not after.' },
+          { label: 'Is the price per visit, with the scope written out?', text: 'A price without a written scope leaves both sides guessing about what was paid for.' },
+        ],
+      },
+      { type: 'h2', text: 'How pricing usually works' },
+      {
+        type: 'p',
+        text: 'Office cleaning is priced per visit. The price depends on the size of the space, the number of washrooms, how often you want it cleaned, the floor types and any periodic work you add. That is why a walkthrough comes before the number. A price given over the phone often changes once someone sees the space.',
+      },
+      { type: 'h2', text: 'How we handle office cleaning' },
+      {
+        type: 'p',
+        text: 'Sea of Blue is based in Milton and cleans offices, stores and clinics across Milton, Oakville, Burlington, Halton Hills and the rest of the GTA. Offices can be cleaned nightly, several times a week, weekly or bi-weekly, with supplies restocked.',
+      },
+      {
+        type: 'p',
+        text: 'We start with a walkthrough of about 30 minutes, then send one written proposal with the scope of work and per-visit pricing. After that, the work is checked through scheduled inspections, and issues can be reported to us by text.',
+      },
+      {
+        type: 'p',
+        text: "If a cleaner is out, a trained replacement covers the visit. If we can't cover it, we tell you and reschedule, and you aren't billed for the missed visit. Report any in-scope deficiency in writing with photos within 24 hours. We verify it and correct it.",
+      },
+      {
+        type: 'p',
+        text: 'We carry $5M commercial general liability, are WSIB registered, and issue a certificate of insurance for your building, naming you or the owner as additional insured on request.',
+      },
+    ],
+  },
 ];
 
 export function sortedPosts(): BlogPost[] {
