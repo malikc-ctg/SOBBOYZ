@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
 import { sortedPosts } from '@/content/blog';
+import { allCityServicePaths } from '@/content/locations';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://seaofblue.ca';
@@ -16,6 +17,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/commercial', lastModified: '2026-12-12', changeFrequency: 'weekly', priority: 0.9 },
     { path: '/residential', lastModified: '2026-12-12', changeFrequency: 'weekly', priority: 0.9 },
     { path: '/quote', lastModified: '2026-12-12', changeFrequency: 'monthly', priority: 0.8 },
+    ...allCityServicePaths().map((path) => ({
+      path,
+      lastModified: '2026-12-18',
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
+    })),
     { path: '/blog', lastModified: sortedPosts()[0]?.date ?? '2026-12-12', changeFrequency: 'weekly', priority: 0.6 },
     ...sortedPosts().map((p) => ({
       path: `/blog/${p.slug}`,
