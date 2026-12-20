@@ -269,6 +269,104 @@ export const posts: BlogPost[] = [
       },
     ],
   },
+  {
+    slug: 'condo-common-area-cleaning-schedule',
+    title: 'Condo Common Area Cleaning: A Schedule for Property Managers',
+    description:
+      'What to clean daily, weekly and monthly in condo and rental common areas, how porters fit in, and what to ask a cleaning vendor, from a GTA cleaning company.',
+    date: '2026-12-20',
+    relatedService: { href: '/property-management', label: 'See our property management services' },
+    cta: {
+      heading: 'Want a written cleaning scope for your building?',
+      text: 'Book a walkthrough and we will send a scope and price for each building.',
+      href: '/property-management#cform',
+      label: 'Book a walkthrough',
+    },
+    body: [
+      {
+        type: 'p',
+        text: 'Most complaints a property manager gets about cleaning come down to one thing: nobody wrote down what gets cleaned, where and how often. Residents notice the lobby glass and the garbage room first. Boards notice when the same complaint comes back every month. A common area schedule fixes both, because it turns "the building looks dirty" into a list you can check.',
+      },
+      {
+        type: 'p',
+        text: 'This guide is for property managers and condo boards in Toronto, Mississauga, Milton and the rest of the GTA. The frequencies below are a common starting point for a mid-size residential building. Adjust them for your unit count, traffic and amenities.',
+      },
+      { type: 'h2', text: 'Daily tasks' },
+      {
+        type: 'ul',
+        items: [
+          { label: 'Lobby and vestibule:', text: 'Entrance glass, door handles, intercom panel, mailbox fronts and floors. This is the first thing residents and visitors see.' },
+          { label: 'Elevators:', text: 'Buttons, handrails, mirrors, walls and the floor of each cab, plus the landing in front of each elevator on the ground floor.' },
+          { label: 'Garbage rooms and chute rooms:', text: 'Floors swept and mopped, spills cleaned, bins lined up and the room left odour-free.' },
+          { label: 'Parcel and mail rooms:', text: 'Floors and counters cleared and wiped. These rooms get heavy traffic now that most residents get deliveries.' },
+        ],
+      },
+      { type: 'h2', text: 'Weekly tasks' },
+      {
+        type: 'ul',
+        items: [
+          { label: 'Corridors:', text: 'Vacuum carpets, spot-clean walls near doors and wipe light switches and fire door handles on every floor.' },
+          { label: 'Stairwells:', text: 'Sweep and mop landings, wipe handrails and remove anything left behind.' },
+          { label: 'Amenity rooms:', text: 'Gym equipment wiped down, party room and lounge cleaned, and washrooms cleaned and restocked. Busy gyms often need this more than once a week.' },
+          { label: 'Laundry rooms:', text: 'Machine fronts, folding counters, sinks and floors.' },
+        ],
+      },
+      { type: 'h2', text: 'Monthly and periodic work' },
+      {
+        type: 'p',
+        text: 'Periodic work is where most surprise invoices come from, so it should be priced in the proposal with its frequency, not added later.',
+      },
+      {
+        type: 'ul',
+        items: [
+          { label: 'Carpet cleaning:', text: 'Corridor carpets, usually on a set rotation by floor.' },
+          { label: 'Strip and wax:', text: 'Hard floors in the lobby, service areas and garbage rooms.' },
+          { label: 'High dusting:', text: 'Vents, light fixtures, ledges and sprinkler heads in common areas.' },
+          { label: 'Interior glass:', text: 'Full cleaning of lobby and amenity glass beyond the daily touch-ups.' },
+          { label: 'Parking garage entrances:', text: 'Vestibules, P-level elevator landings and stairwell doors.' },
+        ],
+      },
+      { type: 'h2', text: 'Winter in the GTA' },
+      {
+        type: 'p',
+        text: 'From November to March, salt and slush come in on every pair of boots. Lobby floors and P-level landings need more attention than the rest of the year, and salt left on hard floors dulls the finish. Plan extra entrance mopping during storms, keep mats in rotation, and book a strip and wax in the spring once the salt season ends.',
+      },
+      { type: 'h2', text: 'Porters or scheduled cleaning?' },
+      {
+        type: 'p',
+        text: 'Scheduled cleaning covers the list above at set times. A day or night porter stays on site and handles what happens in between: a spill in the elevator, an overflowing chute room, a lobby full of move-in boxes. Larger buildings and buildings with heavy resident traffic usually need both. Smaller buildings can often run on scheduled cleaning alone, with a porter added for move-in weekends or the winter months.',
+      },
+      { type: 'h2', text: 'Unit turnovers' },
+      {
+        type: 'p',
+        text: 'Rental buildings also need units cleaned between tenants. Keep turnovers on the same vendor agreement as the common areas, with a set scope for a standard turnover and a separate one for units that need a heavy clean-out. That way the price is agreed before the unit is empty, and nobody waits on a quote.',
+      },
+      { type: 'h2', text: 'What to ask a cleaning vendor' },
+      {
+        type: 'ol',
+        items: [
+          { label: 'Is the scope written per building?', text: 'Each building should have its own list of areas, tasks and frequencies, attached to the agreement.' },
+          { label: 'Who checks the work?', text: 'Ask whether there are scheduled inspections and unannounced spot checks, and who does them.' },
+          { label: 'What happens when a cleaner is out?', text: 'You want to know who covers the shift, and whether you are billed for a visit that does not happen.' },
+          { label: 'Will you provide a certificate of insurance for each building?', text: 'It should name the property manager or the owner as required, and come with WSIB clearance.' },
+          { label: 'Can you take over from our current vendor?', text: 'A good vendor walks the building first, matches or improves the current scope, and sets a clear start date.' },
+        ],
+      },
+      { type: 'h2', text: 'How we handle common area cleaning' },
+      {
+        type: 'p',
+        text: 'Sea of Blue is based in Milton and looks after condo, rental and commercial buildings across the GTA, including three buildings on George Street in downtown Toronto. We do common area cleaning, day and night porters, superintendent services, unit turnovers, heavy clean-outs, post-renovation cleans and floor care.',
+      },
+      {
+        type: 'p',
+        text: 'We start by walking the building with you to confirm the scope, schedule and access. Each building then gets its own written scope and price, with a certificate of insurance naming you or the owner as required. Every recurring account gets scheduled inspections and unannounced spot checks.',
+      },
+      {
+        type: 'p',
+        text: "If a cleaner is out, a trained replacement covers the visit. If we can't cover it, we tell you and reschedule, and you aren't billed for the missed visit. We carry $5M liability coverage and are WSIB registered.",
+      },
+    ],
+  },
 ];
 
 export function sortedPosts(): BlogPost[] {
