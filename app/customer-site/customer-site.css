@@ -269,7 +269,7 @@
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   gap: 56px;
-  padding: 84px 0 110px;
+  padding-block: 84px 110px;
   position: relative;
 }
 .hero h1 {
@@ -919,7 +919,7 @@ section.cs-block { padding: 88px 0; }
   .cs-nav-panel a.active { background: none; }
   .hd-cta .btn { display: none; }
 
-  .hero-grid { grid-template-columns: 1fr; padding: 56px 0 72px; gap: 40px; }
+  .hero-grid { grid-template-columns: 1fr; padding-block: 56px 72px; gap: 40px; }
   .trust .wrap { grid-template-columns: 1fr 1fr; }
   .trust .t { border-bottom: 1px solid var(--line-light); }
   .svc-grid, .rvs, .vert-grid { grid-template-columns: 1fr; }
@@ -941,7 +941,7 @@ section.cs-block { padding: 88px 0; }
   .cs-header .logo img { height: 17px; }
   .cs-nav.open { top: 60px; padding: 8px 16px 16px; }
 
-  .hero-grid { padding: 36px 0 56px; gap: 28px; }
+  .hero-grid { padding-block: 36px 56px; gap: 28px; }
   .hero h1 { font-size: 36px; }
   .hero p.lede { font-size: 16px; }
   .hero-ctas { flex-direction: column; gap: 10px; }
