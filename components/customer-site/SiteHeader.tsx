@@ -142,8 +142,10 @@ export function SiteHeader() {
             type="button"
             className={`burger${menuOpen ? ' open' : ''}`}
             onClick={() => {
+              // The mobile menu opens with its first dropdown already expanded
+              const firstGroup = items.find((i) => 'links' in i);
               setMenuOpen(!menuOpen);
-              setOpenGroup(null);
+              setOpenGroup(menuOpen ? null : firstGroup?.label ?? null);
             }}
             aria-label={nav.menuLabel}
             aria-expanded={menuOpen}
