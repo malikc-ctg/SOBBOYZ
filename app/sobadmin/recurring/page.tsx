@@ -75,10 +75,11 @@ export default function RecurringPage() {
   const [formService, setFormService] = useState<ServiceType>('standard_clean');
   const [formFrequency, setFormFrequency] = useState<RecurringFrequency>('weekly');
   const [formDays, setFormDays] = useState<string[]>(['monday', 'wednesday', 'friday']);
+  const [formBiweeklyDay, setFormBiweeklyDay] = useState('monday');
   const [formTime, setFormTime] = useState('18:00');
   const [formDuration, setFormDuration] = useState('180');
   const [formPrice, setFormPrice] = useState('225');
-  const [formEmployee, setFormEmployee] = useState('');
+  const [formEmployee, setFormEmployee] = useState('unassigned');
   const [formAddress, setFormAddress] = useState('');
   const [formCity, setFormCity] = useState('Toronto');
   const [formPostal, setFormPostal] = useState('M5V 2T6');
@@ -127,8 +128,15 @@ export default function RecurringPage() {
     }
   };
 
+  // Weekly takes several days. Biweekly is one visit per cycle, so it takes one.
+  const selectedDays = formFrequency === 'weekly' ? formDays : [formBiweeklyDay];
+
   // Toggle Day Selection
   const toggleDay = (dayId: string) => {
+    if (formFrequency === 'biweekly') {
+      setFormBiweeklyDay(dayId);
+      return;
+    }
     setFormDays((prev) =>
       prev.includes(dayId) ? prev.filter((d) => d !== dayId) : [...prev, dayId]
     );
@@ -156,10 +164,11 @@ export default function RecurringPage() {
           customer_id: formCustomer || null,
           service_type: formService,
           frequency: formFrequency,
-          days_of_week: formDays,
+          days_of_week: formFrequency === 'weekly' ? formDays : [],
+          preferred_day_of_week: formFrequency === 'biweekly' ? formBiweeklyDay : null,
           preferred_start_time: formTime,
           estimated_duration_minutes: Number(formDuration),
-          preferred_employee_id: formEmployee || null,
+          preferred_employee_id: formEmployee === 'unassigned' ? null : formEmployee,
           address_line1: formAddress,
           city: formCity,
           postal_code: formPostal,
@@ -387,26 +396,39 @@ export default function RecurringPage() {
 
                 {/* Days of Week Selection */}
                 <div className="space-y-2">
-                  <Label className="text-xs">Service Days (Multiple days for commercial/regular cleans)</Label>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {DAYS_LIST.map((day) => {
-                      const selected = formDays.includes(day.id);
-                      return (
-                        <button
-                          key={day.id}
-                          type="button"
-                          onClick={() => toggleDay(day.id)}
-                          className={`w-10 h-8 rounded-lg text-xs font-bold border transition-all ${
-                            selected
-                              ? 'bg-primary text-primary-foreground border-primary'
-                              : 'bg-card text-muted-foreground hover:bg-muted'
-                          }`}
-                        >
-                          {day.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <Label className="text-xs">
+                    {formFrequency === 'weekly'
+                      ? 'Service Days (Multiple days for commercial/regular cleans)'
+                      : formFrequency === 'biweekly'
+                      ? 'Service Day (every 2 weeks)'
+                      : 'Service Date'}
+                  </Label>
+                  {formFrequency === 'monthly' ? (
+                    <p className="text-xs text-muted-foreground">
+                      Repeats on the same date each month, starting today.
+                    </p>
+                  ) : (
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {DAYS_LIST.map((day) => {
+                        const selected = selectedDays.includes(day.id);
+                        return (
+                          <button
+                            key={day.id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => toggleDay(day.id)}
+                            className={`w-10 h-8 rounded-lg text-xs font-bold border transition-all ${
+                              selected
+                                ? 'bg-primary text-primary-foreground border-primary'
+                                : 'bg-card text-muted-foreground hover:bg-muted'
+                            }`}
+                          >
+                            {day.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Start Time & Duration */}
@@ -452,7 +474,7 @@ export default function RecurringPage() {
                       <SelectValue placeholder="Auto-dispatch / Unassigned" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="" className="text-xs text-muted-foreground">
+                      <SelectItem value="unassigned" className="text-xs text-muted-foreground">
                         Unassigned (Dispatch Queue)
                       </SelectItem>
                       {employees.map((e) => (
@@ -522,7 +544,7 @@ export default function RecurringPage() {
                     </span>
                   </div>
                   <Badge variant="outline" className="text-[10px] font-mono">
-                    {formDays.length > 0 ? `${formDays.length} visits/week` : formFrequency}
+                    {formFrequency === 'weekly' && formDays.length > 0 ? `${formDays.length} visits/week` : formFrequency}
                   </Badge>
                 </div>
 
