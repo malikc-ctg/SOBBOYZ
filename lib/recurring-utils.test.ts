@@ -20,6 +20,13 @@ describe('Recurring Services Utilities', () => {
     expect(mrr).toBe(433);
   });
 
+  it('ignores selected weekdays in MRR for biweekly and monthly service', () => {
+    // These generate one visit per cycle however many weekdays are selected
+    expect(calculateMonthlyMRR(200, 'biweekly', ['monday'])).toBe(433);
+    expect(calculateMonthlyMRR(200, 'biweekly', ['monday', 'wednesday', 'friday'])).toBe(433);
+    expect(calculateMonthlyMRR(200, 'monthly', ['monday'])).toBe(200);
+  });
+
   it('formats recurrence schedule cleanly', () => {
     const schedule = formatRecurrenceSchedule(
       'weekly',
@@ -31,8 +38,10 @@ describe('Recurring Services Utilities', () => {
   });
 
   it('generates candidate dates within lookahead window for multi-day schedule', () => {
-    const start = new Date('2026-09-14T00:00:00Z'); // Monday
-    const dates = generateDatesForSchedule(start, 7, 'weekly', ['monday', 'wednesday', 'friday']);
+    // Plain date string, so the result does not depend on the machine's timezone.
+    // The window includes both ends: Monday plus 6 days is one full week.
+    const start = '2026-09-14'; // Monday
+    const dates = generateDatesForSchedule(start, 6, 'weekly', ['monday', 'wednesday', 'friday']);
     expect(dates.length).toBe(3); // Mon, Wed, Fri
     expect(dates[0]).toBe('2026-09-14');
     expect(dates[1]).toBe('2026-09-16');
