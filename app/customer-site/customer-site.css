@@ -192,12 +192,22 @@
   position: absolute;
   top: calc(100% + 18px);
   left: -20px;
-  min-width: 230px;
+  min-width: 320px;
   padding: 8px 0;
   background: var(--navy-deep);
   border: 1px solid var(--line-light);
 }
-.cs-nav-panel a { display: block; padding: 11px 20px; }
+.cs-nav-panel a { display: block; padding: 12px 20px; }
+.cs-nav-panel small {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--body);
+  font-size: 14px;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+  color: var(--mist);
+}
 .cs-nav-panel a::after { display: none; }
 .cs-nav-panel a:hover,
 .cs-nav-panel a.active { background: rgba(244, 239, 227, 0.08); }
@@ -208,6 +218,16 @@
   gap: 14px;
   flex-shrink: 0;
 }
+.hd-phone {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: var(--cream);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hd-phone:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .hd-cta .btn {
   padding: 10px 20px;
   font-size: 13px;
@@ -634,6 +654,7 @@ section.cs-block { padding: 88px 0; }
 }
 
 /* --- Reviews --- */
+#reviews { scroll-margin-top: 68px; }
 .rvs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
 .rv { background: #fff; border: 1.5px solid var(--line); padding: 26px; }
 .rv .stars { color: var(--wave); letter-spacing: 3px; font-size: 15px; }
@@ -878,6 +899,9 @@ section.cs-block { padding: 88px 0; }
 .sr.in { opacity: 1; transform: none; }
 
 /* --- Responsive --- */
+@media (max-width: 1120px) {
+  .hd-phone { display: none; }
+}
 @media (max-width: 960px) {
   .cs-nav { display: none; }
   .burger { display: flex; }
@@ -894,6 +918,10 @@ section.cs-block { padding: 88px 0; }
     padding: 8px 24px 16px;
     border-bottom: 1px solid var(--line-light);
     z-index: 100;
+    /* Header (68px) plus the fixed call bar at the bottom */
+    max-height: calc(100dvh - 124px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .cs-nav.open a,
   .cs-nav.open .cs-nav-group > button {
@@ -915,6 +943,7 @@ section.cs-block { padding: 88px 0; }
     border: none;
   }
   .cs-nav.open .cs-nav-panel a { padding-left: 18px; }
+  .cs-nav-panel small { display: none; }
   .cs-nav-panel a:hover,
   .cs-nav-panel a.active { background: none; }
   .hd-cta .btn { display: none; }

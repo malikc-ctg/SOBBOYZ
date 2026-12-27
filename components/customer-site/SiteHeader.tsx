@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { nav, quoteTargetFor } from '@/content/site';
+import { company, nav, quoteTargetFor } from '@/content/site';
 import { visibleProjects } from '@/content/projects';
 
 function normalizePath(pathname: string): string {
@@ -70,17 +70,22 @@ export function SiteHeader() {
   const items = nav.items.filter((i) => 'links' in i || !i.requiresProjects || hasProjects);
   const ctaHref = quoteTargetFor(cleanPath);
 
-  const renderLink = (l: { href: string; label: string }) => {
-    const isActive = cleanPath === l.href;
+  // Sub-pages keep their section highlighted, e.g. /blog/some-post under Blog
+  const isActivePath = (href: string) =>
+    cleanPath === href || (href !== '/' && cleanPath.startsWith(`${href}/`));
+
+  const renderLink = (l: { href: string; label: string; note?: string }) => {
+    const isActive = isActivePath(l.href);
     return (
       <Link
         key={l.href}
         href={l.href}
         className={isActive ? 'active' : ''}
-        aria-current={isActive ? 'page' : undefined}
+        aria-current={cleanPath === l.href ? 'page' : undefined}
         onClick={closeAll}
       >
         {l.label}
+        {l.note && <small>{l.note}</small>}
       </Link>
     );
   };
@@ -97,7 +102,7 @@ export function SiteHeader() {
             if (!('links' in item)) return renderLink(item);
 
             const isOpen = openGroup === item.label;
-            const isActive = item.links.some((l) => l.href === cleanPath);
+            const isActive = item.links.some((l) => isActivePath(l.href));
             const panelId = `cs-nav-${item.label.toLowerCase().replace(/\s+/g, '-')}`;
             return (
               <div
@@ -129,6 +134,9 @@ export function SiteHeader() {
         </nav>
 
         <div className="hd-cta">
+          <a className="hd-phone" href={company.phoneTel}>
+            {company.phoneDisplay}
+          </a>
           {ctaHref.startsWith('#') ? (
             <a className="btn btn-solid" href={ctaHref}>
               {nav.cta}

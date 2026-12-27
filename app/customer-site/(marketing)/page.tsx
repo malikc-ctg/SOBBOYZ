@@ -157,7 +157,7 @@ export default function CustomerHomePage({
       </section>
 
       {/* ========== REVIEWS ========== */}
-      <section className="cs-block" style={{ paddingTop: 0 }}>
+      <section className="cs-block" id="reviews" style={{ paddingTop: 0 }}>
         <div className="wrap">
           <ScrollReveal>
             <div className="sec-head">
