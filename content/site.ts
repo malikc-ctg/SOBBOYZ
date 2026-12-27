@@ -97,14 +97,25 @@ export const policy = {
 /* Navigation, footer, mobile bar                                      */
 /* ------------------------------------------------------------------ */
 
+type NavLink = { href: string; label: string; requiresProjects?: boolean };
+/** A label with `links` renders as a dropdown in the header. */
+type NavGroup = { label: string; links: NavLink[] };
+
+const navItems: (NavLink | NavGroup)[] = [
+  {
+    label: 'Services',
+    links: [
+      { href: '/construction', label: 'Construction' },
+      { href: '/property-management', label: 'Property management' },
+    ],
+  },
+  { href: '/commercial', label: 'Commercial' },
+  { href: '/residential', label: 'Residential' },
+  { href: '/projects', label: 'Projects', requiresProjects: true },
+];
+
 export const nav = {
-  links: [
-    { href: '/construction', label: 'Construction' },
-    { href: '/property-management', label: 'Property management' },
-    { href: '/commercial', label: 'Commercial' },
-    { href: '/residential', label: 'Residential' },
-    { href: '/projects', label: 'Projects', requiresProjects: true },
-  ],
+  items: navItems,
   cta: 'Get a quote',
   logoAlt: 'Sea of Blue',
   menuLabel: 'Menu',

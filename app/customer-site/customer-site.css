@@ -126,7 +126,8 @@
   align-items: center;
   gap: clamp(20px, 2.4vw, 30px);
 }
-.cs-nav a {
+.cs-nav a,
+.cs-nav-group > button {
   position: relative;
   font-family: var(--display);
   font-weight: 400;
@@ -139,7 +140,8 @@
   white-space: nowrap;
   transition: color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.cs-nav a::after {
+.cs-nav a::after,
+.cs-nav-group > button::after {
   content: "";
   position: absolute;
   left: 0;
@@ -152,13 +154,53 @@
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .cs-nav a:hover,
-.cs-nav a.active {
+.cs-nav a.active,
+.cs-nav-group > button:hover,
+.cs-nav-group > button.active,
+.cs-nav-group.open > button {
   color: #fff;
 }
 .cs-nav a:hover::after,
-.cs-nav a.active::after {
+.cs-nav a.active::after,
+.cs-nav-group > button:hover::after,
+.cs-nav-group > button.active::after,
+.cs-nav-group.open > button::after {
   transform: scaleX(1);
 }
+
+/* Header dropdown */
+.cs-nav-group { position: relative; }
+.cs-nav-group > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  line-height: inherit;
+  cursor: pointer;
+}
+.cs-nav-group > button svg {
+  width: 10px;
+  height: 6px;
+  flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cs-nav-group.open > button svg { transform: rotate(180deg); }
+.cs-nav-panel { display: none; }
+.cs-nav-group.open .cs-nav-panel {
+  display: block;
+  position: absolute;
+  top: calc(100% + 18px);
+  left: -20px;
+  min-width: 230px;
+  padding: 8px 0;
+  background: var(--navy-deep);
+  border: 1px solid var(--line-light);
+}
+.cs-nav-panel a { display: block; padding: 11px 20px; }
+.cs-nav-panel a::after { display: none; }
+.cs-nav-panel a:hover,
+.cs-nav-panel a.active { background: rgba(244, 239, 227, 0.08); }
 
 .hd-cta {
   display: flex;
@@ -853,13 +895,26 @@ section.cs-block { padding: 88px 0; }
     border-bottom: 1px solid var(--line-light);
     z-index: 100;
   }
-  .cs-nav.open a {
+  .cs-nav.open a,
+  .cs-nav.open .cs-nav-group > button {
     padding: 14px 0;
     font-size: 15px;
     border-bottom: 1px solid rgba(244, 239, 227, 0.08);
   }
-  .cs-nav.open a:last-child { border-bottom: none; }
-  .cs-nav.open a::after { display: none; }
+  .cs-nav.open > a:last-child { border-bottom: none; }
+  .cs-nav.open a::after,
+  .cs-nav.open .cs-nav-group > button::after { display: none; }
+  .cs-nav.open .cs-nav-group > button { width: 100%; justify-content: space-between; }
+  .cs-nav-group.open .cs-nav-panel {
+    position: static;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: none;
+  }
+  .cs-nav.open .cs-nav-panel a { padding-left: 18px; }
+  .cs-nav-panel a:hover,
+  .cs-nav-panel a.active { background: none; }
   .hd-cta .btn { display: none; }
 
   .hero-grid { grid-template-columns: 1fr; padding: 56px 0 72px; gap: 40px; }
