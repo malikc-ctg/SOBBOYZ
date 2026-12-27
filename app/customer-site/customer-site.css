@@ -901,7 +901,9 @@ section.cs-block { padding: 88px 0; }
     font-size: 15px;
     border-bottom: 1px solid rgba(244, 239, 227, 0.08);
   }
-  .cs-nav.open > a:last-child { border-bottom: none; }
+  .cs-nav.open > a:last-child,
+  .cs-nav.open > .cs-nav-group:last-child:not(.open) > button,
+  .cs-nav.open > .cs-nav-group:last-child .cs-nav-panel a:last-child { border-bottom: none; }
   .cs-nav.open a::after,
   .cs-nav.open .cs-nav-group > button::after { display: none; }
   .cs-nav.open .cs-nav-group > button { width: 100%; justify-content: space-between; }

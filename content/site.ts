@@ -107,10 +107,10 @@ const navItems: (NavLink | NavGroup)[] = [
     links: [
       { href: '/construction', label: 'Construction' },
       { href: '/property-management', label: 'Property management' },
+      { href: '/commercial', label: 'Commercial' },
+      { href: '/residential', label: 'Residential' },
     ],
   },
-  { href: '/commercial', label: 'Commercial' },
-  { href: '/residential', label: 'Residential' },
   { href: '/projects', label: 'Projects', requiresProjects: true },
 ];
 
