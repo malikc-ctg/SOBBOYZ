@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireRole } from '@/lib/api-auth';
 import { createServiceClient } from '@/lib/supabase/server';
+import { calculateMonthlyMRR } from '@/lib/recurring-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,20 +21,6 @@ export async function GET(req: NextRequest) {
 
     const contracts = recurring || [];
 
-    // Helper to compute monthly value
-    const getMonthlyValue = (quotedPrice: number, frequency: string): number => {
-      const price = Number(quotedPrice || 0);
-      switch (frequency) {
-        case 'weekly':
-          return Math.round(price * 4.33 * 100) / 100;
-        case 'biweekly':
-          return Math.round(price * 2.16 * 100) / 100;
-        case 'monthly':
-        default:
-          return price;
-      }
-    };
-
     let activeMrr = 0;
     let activeSubscriptions = 0;
     let pausedSubscriptions = 0;
@@ -42,7 +29,7 @@ export async function GET(req: NextRequest) {
     let monthlyCount = 0;
 
     const subscriptionList = contracts.map((c: any) => {
-      const mrr = getMonthlyValue(c.quoted_price, c.frequency);
+      const mrr = calculateMonthlyMRR(Number(c.quoted_price), c.frequency, c.days_of_week || []);
       if (c.is_active) {
         activeMrr += mrr;
         activeSubscriptions += 1;
