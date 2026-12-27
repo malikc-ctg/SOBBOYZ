@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/property-management', lastModified: '2026-12-12', changeFrequency: 'weekly', priority: 0.9 },
     { path: '/commercial', lastModified: '2026-12-12', changeFrequency: 'weekly', priority: 0.9 },
     { path: '/residential', lastModified: '2026-12-12', changeFrequency: 'weekly', priority: 0.9 },
+    { path: '/about', lastModified: '2026-12-27', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/quote', lastModified: '2026-12-12', changeFrequency: 'monthly', priority: 0.8 },
     ...allCityServicePaths().map((path) => ({
       path,

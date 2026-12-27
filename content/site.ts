@@ -97,21 +97,26 @@ export const policy = {
 /* Navigation, footer, mobile bar                                      */
 /* ------------------------------------------------------------------ */
 
-type NavLink = { href: string; label: string; requiresProjects?: boolean };
+/** `note` is the short description shown under a link inside a dropdown. */
+type NavLink = { href: string; label: string; note?: string; requiresProjects?: boolean };
 /** A label with `links` renders as a dropdown in the header. */
 type NavGroup = { label: string; links: NavLink[] };
 
 const navItems: (NavLink | NavGroup)[] = [
+  { href: '/', label: 'Home' },
   {
     label: 'Services',
     links: [
-      { href: '/construction', label: 'Construction' },
-      { href: '/property-management', label: 'Property management' },
-      { href: '/commercial', label: 'Commercial' },
-      { href: '/residential', label: 'Residential' },
+      { href: '/construction', label: 'Construction', note: 'Rough, pre-final and final turnover cleans' },
+      { href: '/property-management', label: 'Property management', note: 'Common areas, porters and turnovers' },
+      { href: '/commercial', label: 'Commercial', note: 'Stores, offices, clinics and gyms' },
+      { href: '/residential', label: 'Residential', note: 'Five packages with online pricing' },
     ],
   },
   { href: '/projects', label: 'Projects', requiresProjects: true },
+  { href: '/about', label: 'About' },
+  { href: '/#reviews', label: 'Reviews' },
+  { href: '/blog', label: 'Blog' },
 ];
 
 export const nav = {
@@ -163,6 +168,7 @@ export const footer = {
   companyCol: {
     heading: 'Company',
     links: [
+      { href: '/about', label: 'About' },
       { href: '/projects', label: 'Projects', requiresProjects: true },
       { href: '/vendor-info', label: 'Vendor info' },
       { href: '/blog', label: 'Blog' },
@@ -244,6 +250,11 @@ export const seo: Record<string, { title: string; description: string }> = {
   '/projects': {
     title: 'Projects | Sea of Blue',
     description: 'Recent post-construction, commercial and property management cleaning projects across the GTA.',
+  },
+  '/about': {
+    title: 'About Us | Sea of Blue Cleaning, Milton Ontario',
+    description:
+      'Sea of Blue is a cleaning and facility services company based in Milton, Ontario, serving homes, job sites and buildings across the GTA.',
   },
   '/vendor-info': {
     title: 'Vendor and Prequalification Information | Sea of Blue',
@@ -408,6 +419,37 @@ export const home = {
   reviews: {
     kicker: 'Client feedback',
     heading: 'What our clients say',
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/* About                                                               */
+/* ------------------------------------------------------------------ */
+
+export const about = {
+  hero: {
+    kicker: 'About us',
+    h1: company.slogan,
+    lede: `${company.name} is a cleaning and facility services company based in ${company.locality}, ${company.regionName}. We look after homes, job sites and buildings across the GTA.`,
+    primaryCta: 'Get a quote',
+    secondaryCta: `Call ${company.phoneDisplay}`,
+    badges: ['Based in Milton', '$5M liability coverage', 'WSIB registered'],
+  },
+  who: {
+    kicker: 'Who we work with',
+    heading: 'One company, four kinds of clients',
+    intro: home.whatWeDo.intro,
+    /** The four core services. Floor care and junk removal are add-ons. */
+    cards: home.whatWeDo.cards.slice(0, 4),
+  },
+  how: {
+    kicker: 'How we work',
+    heading: 'What you can hold us to',
+    blocks: [
+      { title: 'Photos on every job', body: 'Before and after photos document each project, so you can see exactly what was done.' },
+      { title: 'We cover absences', body: policy.absences },
+      { title: policy.residentialName, body: `For homes: ${policy.residential}` },
+    ],
   },
 };
 
