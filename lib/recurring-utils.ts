@@ -115,7 +115,7 @@ export function calculateNextRunDate(
 }
 
 /**
- * Calculates Monthly Recurring Revenue (MRR) from price per clean, frequency, and days per week.
+ * Calculates Monthly Recurring Revenue (MRR) from price per clean, frequency, and days per week (weekly only).
  */
 export function calculateMonthlyMRR(
   pricePerVisit: number,
@@ -124,8 +124,9 @@ export function calculateMonthlyMRR(
 ): number {
   if (!pricePerVisit || pricePerVisit <= 0) return 0;
 
-  // If multiple days per week (e.g. 3x/week Mon/Wed/Fri)
-  if (daysOfWeek.length > 0) {
+  // Weekly with specific days (e.g. 3x/week Mon/Wed/Fri). Biweekly and monthly
+  // generate one visit per cycle, so selected days do not multiply their revenue.
+  if (frequency === 'weekly' && daysOfWeek.length > 0) {
     const visitsPerWeek = daysOfWeek.length;
     // 4.33 weeks per month average
     return Math.round(pricePerVisit * visitsPerWeek * 4.33 * 100) / 100;
