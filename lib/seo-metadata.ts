@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { company, seo } from '@/content/site';
+import { rssAlternateTypes } from '@/lib/rss';
 
 export function buildMetadata(
   path: string,
@@ -13,6 +14,7 @@ export function buildMetadata(
     description: entry.description,
     alternates: {
       canonical: canonicalUrl,
+      types: rssAlternateTypes,
     },
     openGraph: {
       title: entry.title,

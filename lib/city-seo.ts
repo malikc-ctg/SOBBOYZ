@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { company } from '@/content/site';
 import { getCityServicePage, type ServiceKey } from '@/content/locations';
+import { rssAlternateTypes } from '@/lib/rss';
 
 export function buildCityServiceMetadata(service: ServiceKey, citySlug: string): Metadata {
   const page = getCityServicePage(service, citySlug);
@@ -13,7 +14,7 @@ export function buildCityServiceMetadata(service: ServiceKey, citySlug: string):
   return {
     title,
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, types: rssAlternateTypes },
     openGraph: {
       title,
       description,

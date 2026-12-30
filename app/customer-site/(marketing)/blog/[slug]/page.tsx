@@ -5,6 +5,7 @@ import { company } from '@/content/site';
 import { formatPostDate, postBySlug, posts, type BlogBlock } from '@/content/blog';
 import { BlogPostingJsonLd } from '@/components/customer-site/JsonLd';
 import { WaveCut } from '@/components/customer-site/WaveCut';
+import { rssAlternateTypes } from '@/lib/rss';
 
 export const dynamicParams = false;
 
@@ -21,7 +22,7 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   return {
     title,
     description: post.description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, types: rssAlternateTypes },
     openGraph: {
       title,
       description: post.description,
