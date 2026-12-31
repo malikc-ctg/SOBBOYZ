@@ -848,12 +848,19 @@ section.cs-block { padding: 88px 0; }
 .ft-inline a { padding: 2px 0; border-bottom: 1px solid var(--line-light); }
 .ft .ft-inline a:hover { text-decoration: none; border-bottom-color: var(--cream); }
 .ft-info { display: grid; gap: 24px; align-content: start; }
-.ft-legal { margin-top: 44px; font-size: 13px; }
+.ft .ft-legal { margin-top: 18px; font-size: 13px; }
 
-/* Full-width wordmark. Letter movement is set in FooterWordmark.tsx. */
-.fw { margin-top: 28px; }
+/* Skyline, wave and full-width wordmark. The wave overlaps the skyline by its own height. */
+.cs-footer { --wave-h: clamp(26px, 5vw, 96px); }
+.ft-sky { display: block; width: 100%; height: auto; margin-top: 28px; }
+/* Four columns: the tall buildings rise into the space under the shorter columns. */
+@media (min-width: 961px) { .ft-sky { margin-top: -84px; } }
+@media (min-width: 1200px) and (max-width: 1535px) { .ft-sky { margin-top: -112px; } }
+
+/* Letter movement is set in FooterWordmark.tsx. */
+.fw { position: relative; margin-top: calc(-1 * var(--wave-h)); }
 .fw svg { display: block; width: 100%; }
-.fw-wave { height: clamp(26px, 5vw, 96px); fill: var(--wave); }
+.fw-wave { height: var(--wave-h); fill: var(--wave); }
 .fw-word { height: auto; margin-top: clamp(10px, 1.6vw, 30px); overflow: visible; fill: var(--cream); }
 .fw-letter {
   transform-box: fill-box;

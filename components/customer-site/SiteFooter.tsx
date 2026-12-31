@@ -38,6 +38,7 @@ export function SiteFooter() {
           </div>
           {showHours() && <p>{company.hours}</p>}
           <p>{footer.description()}</p>
+          <p className="ft-legal">{footer.copyright}</p>
         </div>
         <div className="ft-links">
           <h4>{footer.services.heading}</h4>
@@ -78,7 +79,10 @@ export function SiteFooter() {
           </div>
         </div>
       </div>
-      <p className="ft-legal">{footer.copyright}</p>
+      <picture>
+        <source media="(max-width: 600px)" srcSet="/footer-skyline-phone.svg" width={560} height={244} />
+        <img className="ft-sky" src="/footer-skyline.svg" alt="" width={1392} height={306} loading="lazy" />
+      </picture>
       <FooterWordmark label={nav.logoAlt} />
     </footer>
   );
