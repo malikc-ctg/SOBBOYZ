@@ -2,6 +2,8 @@
 
 import { headers } from 'next/headers';
 import { createServiceClient } from '@/lib/supabase/server';
+import { buildHomeLead, parseHomeQuiz } from '@/lib/quote/lead';
+import type { HomeQuizSubmission } from '@/lib/quote/types';
 
 export type LeadPath = 'home' | 'construction' | 'pm' | 'business' | 'vendor_docs';
 
@@ -16,6 +18,7 @@ export interface PublicLeadPayload {
   serviceType?:
     | 'standard_clean'
     | 'deep_clean'
+    | 'reset_clean'
     | 'move_in_clean'
     | 'move_out_clean'
     | 'recurring_standard'
@@ -30,6 +33,38 @@ export interface PublicLeadPayload {
   quotedPrice?: number | null;
   notes?: string;
   honeypot?: string;
+  /**
+   * Homeowner quiz answers. When present, the server works out the package,
+   * prices, priority and internal notes itself and ignores any price, size or
+   * service type sent by the browser.
+   */
+  homeQuiz?: HomeQuizSubmission | null;
+}
+
+type SupabaseService = Awaited<ReturnType<typeof createServiceClient>>;
+
+/** Updates the existing lead when there is one, otherwise inserts. */
+async function writeLead(
+  supabase: SupabaseService,
+  record: Record<string, unknown>,
+  leadId: string | null | undefined
+): Promise<{ id?: string; error?: unknown }> {
+  if (leadId) {
+    const { data: updated, error: updateError } = await supabase
+      .from('leads')
+      .update(record)
+      .eq('id', leadId)
+      .select('id')
+      .single();
+
+    if (!updateError && updated) {
+      return { id: updated.id };
+    }
+  }
+
+  const { data, error } = await supabase.from('leads').insert(record).select('id').single();
+  if (error || !data) return { error: error ?? new Error('No row returned') };
+  return { id: data.id };
 }
 
 const ipBuckets = new Map<string, { count: number; resetAt: number }>();
@@ -87,11 +122,34 @@ export async function savePublicLead(
       }
     }
 
+    // Homeowner quiz: everything priced and scored here, on the server.
+    let serviceType = payload.serviceType ?? null;
+    let preferredDate = payload.preferredDate || null;
+    let homeBedrooms = payload.homeBedrooms ?? null;
+    let homeBathrooms = payload.homeBathrooms ?? null;
+    let homeSizeSqft = payload.homeSizeSqft ?? null;
+    let quotedPrice = payload.quotedPrice ?? null;
+    let notes = payload.notes ? payload.notes.trim() : '';
+    if (payload.path === 'home' && payload.homeQuiz) {
+      const quiz = parseHomeQuiz(payload.homeQuiz);
+      if (!quiz) {
+        return { success: false, error: 'Please check your answers and try again.' };
+      }
+      const lead = buildHomeLead(quiz, payload.city);
+      serviceType = lead.serviceType;
+      preferredDate = null;
+      homeBedrooms = lead.homeBedrooms;
+      homeBathrooms = lead.homeBathrooms;
+      homeSizeSqft = lead.homeSizeSqft;
+      quotedPrice = lead.quotedPrice;
+      notes = lead.notes;
+    }
+
     const supabase = await createServiceClient();
     const pipelineTag = payload.path === 'home' ? 'residential' : 'b2b';
     const noteLines = [
       `Pipeline: ${pipelineTag} (${payload.path})`,
-      payload.notes ? payload.notes.trim() : '',
+      notes,
     ].filter(Boolean);
 
     const record: Record<string, unknown> = {
@@ -101,41 +159,39 @@ export async function savePublicLead(
       customer_phone: phone,
       customer_email: email || null,
       city: payload.city?.trim() || null,
-      service_type: payload.serviceType ?? null,
-      preferred_date: payload.preferredDate || null,
-      home_bedrooms: payload.homeBedrooms ?? null,
-      home_bathrooms: payload.homeBathrooms ?? null,
-      home_size_sqft: payload.homeSizeSqft ?? null,
-      quoted_price: payload.quotedPrice ?? null,
+      service_type: serviceType,
+      preferred_date: preferredDate,
+      home_bedrooms: homeBedrooms,
+      home_bathrooms: homeBathrooms,
+      home_size_sqft: homeSizeSqft,
+      quoted_price: quotedPrice,
       notes: noteLines.join('\n'),
       status: 'new',
     };
 
-    if (payload.leadId) {
-      const { data: updated, error: updateError } = await supabase
-        .from('leads')
-        .update(record)
-        .eq('id', payload.leadId)
-        .select('id')
-        .single();
+    let result = await writeLead(supabase, record, payload.leadId);
 
-      if (!updateError && updated) {
-        return { success: true, leadId: updated.id };
-      }
+    // reset_clean is added by migration 20260622194900. If the live database
+    // does not accept it yet, save the lead as move_out_clean so it is not lost.
+    if (result.error && record.service_type === 'reset_clean') {
+      console.error('savePublicLead reset_clean rejected, retrying as move_out_clean:', result.error);
+      result = await writeLead(
+        supabase,
+        {
+          ...record,
+          service_type: 'move_out_clean',
+          notes: `${record.notes}\nSaved as move_out_clean because the database rejected reset_clean (Full Reset).`,
+        },
+        payload.leadId
+      );
     }
 
-    const { data, error } = await supabase
-      .from('leads')
-      .insert(record)
-      .select('id')
-      .single();
-
-    if (error) {
-      console.error('savePublicLead insert error:', error);
+    if (result.error || !result.id) {
+      console.error('savePublicLead insert error:', result.error);
       return { success: false, error: 'Could not save request.' };
     }
 
-    return { success: true, leadId: data.id };
+    return { success: true, leadId: result.id };
   } catch (err) {
     console.error('savePublicLead unexpected error:', err);
     return { success: false, error: 'Unexpected error.' };

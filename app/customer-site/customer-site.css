@@ -292,12 +292,21 @@
   padding-block: 84px 110px;
   position: relative;
 }
-.hero h1 {
+.hero h1,
+.hero .hero-h1 {
   font-size: clamp(38px, 4.6vw, 62px);
   color: #fff;
   margin: 16px 0 14px;
 }
 .hero h1 em { font-style: normal; color: var(--wave-bright); }
+/* Hero text swap. Two columns: the form has its own column, so only the active
+   text shows. One column (max-width 960px): the text sits above the form, so all
+   versions share one grid cell and the block keeps the height of the longest one.
+   The wrapper takes the h1's margins. */
+.hero-swap { display: grid; }
+.hero .hero-swap > * { grid-area: 1 / 1; margin: 0; }
+.hero .hero-swap > [aria-hidden='true'] { display: none; }
+.hero .hero-swap-h1 { margin: 16px 0 14px; }
 .hero .hero-sub {
   font-size: clamp(20px, 2.2vw, 28px);
   color: var(--wave-bright);
@@ -957,6 +966,7 @@ section.cs-block { padding: 88px 0; }
   .hd-cta .btn { display: none; }
 
   .hero-grid { grid-template-columns: 1fr; padding-block: 56px 72px; gap: 40px; }
+  .hero .hero-swap > [aria-hidden='true'] { display: block; visibility: hidden; }
   .trust .wrap { grid-template-columns: 1fr 1fr; }
   .trust .t { border-bottom: 1px solid var(--line-light); }
   .svc-grid, .rvs, .vert-grid { grid-template-columns: 1fr; }
@@ -981,7 +991,7 @@ section.cs-block { padding: 88px 0; }
   .cs-nav.open { top: 60px; padding: 8px 16px 16px; }
 
   .hero-grid { padding-block: 36px 56px; gap: 28px; }
-  .hero h1 { font-size: 36px; }
+  .hero h1, .hero .hero-h1 { font-size: 36px; }
   .hero p.lede { font-size: 16px; }
   .hero-ctas { flex-direction: column; gap: 10px; }
   .hero-ctas .btn { width: 100%; text-align: center; }

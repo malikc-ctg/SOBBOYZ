@@ -1,53 +1,61 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ENABLE_BID_UPLOAD } from '@/content/flags';
-import { pathTiles, QuotePath, wizardCopy } from '@/content/quote-paths';
+import { company } from '@/content/site';
+import { discountPct, pathTiles, QuotePath, wizardCopy } from '@/content/quote-paths';
 import { savePublicLead } from '@/app/customer-site/lead-actions';
+import type { PackageType, PropertyType } from '@/lib/pricing/constants';
+import { coverageFor } from '@/lib/quote/coverage';
+import { joinMulti, type FunnelQuestion, type FunnelStep } from '@/lib/quote/events';
+import { isRecurring, matchPackage } from '@/lib/quote/match';
+import { BATH_LIMITS, clampBaths, findSize, sizeChoices } from '@/lib/quote/place';
+import {
+  addOnIncludedIn,
+  addOnPrice,
+  formatDollars,
+  quoteQuiz,
+  relevantAddOns,
+  type PriceResult,
+} from '@/lib/quote/pricing';
+import {
+  PLACE_TYPES,
+  type HomeQuizSubmission,
+  type HowOften,
+  type LastCleaned,
+  type Problem,
+  type QuizAddOnId,
+  type QuizAnswers,
+  type QuoteStage,
+  type Situation,
+  type Timing,
+} from '@/lib/quote/types';
+import { logAnswer, logStepView, newQuoteSessionId } from '@/components/customer-site/quote-events';
 
-/* ============ PRICING ENGINE (UNCHANGED) ============ */
-const PKGS = [
-  { name: 'Standard', mult: 1.0, recurring: true, desc: 'Maintenance clean' },
-  { name: 'Standard Plus', mult: 1.2, recurring: true, desc: 'Enhanced maintenance' },
-  { name: 'Deep Clean', mult: 1.55, recurring: false, desc: 'One-time detail reset' },
-  { name: 'Full Reset', mult: 2.0, recurring: false, desc: 'Occupied full detail' },
-  { name: 'Move-In / Move-Out', mult: 2.1, recurring: false, desc: 'Vacant unit turnover' },
-];
+/* ============ PATHS AND STEPS ============ */
 
-const FREQS = [
-  { name: 'One-time', disc: 0, tag: wizardCopy.home.frequencies[0].tag },
-  { name: 'Monthly', disc: 0.05, tag: wizardCopy.home.frequencies[1].tag },
-  { name: 'Bi-weekly', disc: 0.1, tag: wizardCopy.home.frequencies[2].tag },
-  { name: 'Weekly', disc: 0.15, tag: wizardCopy.home.frequencies[3].tag },
-];
+/** First homeowner step. Every place that starts the home path uses this. */
+const HOME_FIRST_STEP = 'h_situation';
 
-const BREAKS: [number, number][] = [
-  [500, 120],
-  [700, 140],
-  [900, 160],
-  [1100, 180],
-  [1400, 205],
-  [1750, 280],
-  [2250, 360],
-  [2750, 440],
-  [3000, 480],
-];
+const FIRST_STEP: Record<QuotePath, string> = {
+  home: HOME_FIRST_STEP,
+  construction: 'c_phases',
+  pm: 'pm_type',
+  business: 'b_space',
+};
 
-function baseFromSqft(s: number): number | null {
-  if (s >= 3000) return null;
-  if (s <= BREAKS[0][0]) return BREAKS[0][1];
-  for (let i = 0; i < BREAKS.length - 1; i++) {
-    const [x0, y0] = BREAKS[i];
-    const [x1, y1] = BREAKS[i + 1];
-    if (s <= x1) return y0 + ((y1 - y0) * (s - x0)) / (x1 - x0);
-  }
-  return BREAKS[BREAKS.length - 1][1];
+/** Homeowner steps. Before a situation is picked, assume the longest path. */
+function homeSteps(situation: Situation | null): string[] {
+  return [
+    HOME_FIRST_STEP,
+    situation === 'move' ? 'h_empty' : 'h_last',
+    'h_problems',
+    'h_place',
+    ...(situation === null || situation === 'upkeep' ? ['h_freq'] : []),
+    'h_contact',
+    'result',
+  ];
 }
-
-const round5 = (n: number) => Math.round(n / 5) * 5;
-const BED_OPTIONS = ['Studio', '1', '2', '3', '4', '5+'];
-const FULL_BATH_OPTIONS = ['0', '1', '2', '3', '4'];
-const HALF_BATH_OPTIONS = ['0', '1', '2'];
 
 function parseForParam(raw: string | null | undefined): QuotePath | null {
   if (raw === 'home' || raw === 'construction' || raw === 'pm' || raw === 'business') {
@@ -57,6 +65,7 @@ function parseForParam(raw: string | null | undefined): QuotePath | null {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const home = wizardCopy.home;
 
 export function QuoteWizard({
   initialPath,
@@ -66,13 +75,7 @@ export function QuoteWizard({
   onPathChange?: (p: QuotePath | null) => void;
 }) {
   const [selectedPath, setSelectedPath] = useState<QuotePath | null>(initialPath ?? null);
-  const [stepKey, setStepKey] = useState<string>(() => {
-    if (!initialPath) return 'who';
-    if (initialPath === 'home') return 'pkg';
-    if (initialPath === 'construction') return 'c_phases';
-    if (initialPath === 'pm') return 'pm_type';
-    return 'b_space';
-  });
+  const [stepKey, setStepKey] = useState<string>(() => (initialPath ? FIRST_STEP[initialPath] : 'who'));
 
   // Sync URL ?for= on client mount
   useEffect(() => {
@@ -83,21 +86,23 @@ export function QuoteWizard({
     if (parsed) {
       setSelectedPath(parsed);
       onPathChange?.(parsed);
-      if (parsed === 'home') setStepKey('pkg');
-      else if (parsed === 'construction') setStepKey('c_phases');
-      else if (parsed === 'pm') setStepKey('pm_type');
-      else setStepKey('b_space');
+      setStepKey(FIRST_STEP[parsed]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Home state
-  const [pkg, setPkg] = useState(0);
-  const [sqft, setSqft] = useState(1000);
-  const [beds, setBeds] = useState<string | null>(null);
+  // Home quiz state
+  const [situation, setSituation] = useState<Situation | null>(null);
+  const [empty, setEmpty] = useState<boolean | null>(null);
+  const [lastCleaned, setLastCleaned] = useState<LastCleaned | null>(null);
+  const [problems, setProblems] = useState<Problem[]>([]);
+  const [placeType, setPlaceType] = useState<PropertyType | null>(null);
+  const [sizeId, setSizeId] = useState<string | null>(null);
   const [fullBaths, setFullBaths] = useState(1);
   const [halfBaths, setHalfBaths] = useState(0);
-  const [freq, setFreq] = useState(2);
+  const [howOften, setHowOften] = useState<HowOften | null>(null);
+  const [timing, setTiming] = useState<Timing | null>(null);
+  const [addOnIds, setAddOnIds] = useState<QuizAddOnId[]>([]);
 
   // Construction state
   const [cPhases, setCPhases] = useState<string[]>(['Final']);
@@ -124,7 +129,6 @@ export function QuoteWizard({
   const [leadEmail, setLeadEmail] = useState('');
   const [leadPhone, setLeadPhone] = useState('');
   const [leadCity, setLeadCity] = useState('');
-  const [leadDate, setLeadDate] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [savedLeadId, setSavedLeadId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -134,13 +138,10 @@ export function QuoteWizard({
   const stepsForPath = useMemo(() => {
     const prefix = initialPath ? [] : ['who'];
     if (!selectedPath) {
-      return ['who', 'pkg', 'sqft', 'beds', 'baths', 'freq', 'h_contact', 'result'];
+      return ['who', ...homeSteps(null)];
     }
     if (selectedPath === 'home') {
-      const mid = PKGS[pkg].recurring
-        ? ['pkg', 'sqft', 'beds', 'baths', 'freq', 'h_contact', 'result']
-        : ['pkg', 'sqft', 'beds', 'baths', 'h_contact', 'result'];
-      return [...prefix, ...mid];
+      return [...prefix, ...homeSteps(situation)];
     }
     if (selectedPath === 'construction') {
       return [...prefix, 'c_phases', 'c_details', 'c_contact', 'b2b_done'];
@@ -149,7 +150,7 @@ export function QuoteWizard({
       return [...prefix, 'pm_type', 'pm_scale', 'pm_contact', 'b2b_done'];
     }
     return [...prefix, 'b_space', 'b_schedule', 'b_contact', 'b2b_done'];
-  }, [initialPath, selectedPath, pkg]);
+  }, [initialPath, selectedPath, situation]);
 
   const stepIdx = Math.max(0, stepsForPath.indexOf(stepKey));
   const totalSteps = stepsForPath.length - 1;
@@ -161,18 +162,63 @@ export function QuoteWizard({
       : wizardCopy.requestSentLabel
     : `Step ${stepIdx + 1} of ${totalSteps}`;
 
+  /* ---------- Funnel logging (anonymous, never blocks the form) ---------- */
+  const sessionRef = useRef('');
+  const sid = () => (sessionRef.current ||= newQuoteSessionId());
+  const track = (step: string, question: FunnelQuestion, answer: string) =>
+    logAnswer(sid(), selectedPath, step as FunnelStep, question, answer);
+
+  useEffect(() => {
+    logStepView(sid(), selectedPath, stepKey as FunnelStep);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepKey]);
+
+  /* ---------- Keyboard focus: move to the new step's heading ---------- */
+  const cardRef = useRef<HTMLDivElement>(null);
+  const interacted = useRef(false);
+  useEffect(() => {
+    if (!interacted.current) return;
+    const target = cardRef.current?.querySelector<HTMLElement>('.qstep h3, .qstep .rprice, .qstep .confirm');
+    if (target) {
+      target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+  }, [stepKey]);
+
   const choosePath = (p: QuotePath) => {
     setSelectedPath(p);
     onPathChange?.(p);
     setFormError(null);
-    if (p === 'home') setStepKey('pkg');
-    else if (p === 'construction') setStepKey('c_phases');
-    else if (p === 'pm') setStepKey('pm_type');
-    else setStepKey('b_space');
+    setStepKey(FIRST_STEP[p]);
+  };
+
+  /** Logs the choices made on steps that end with Continue. */
+  const logContinue = (step: string) => {
+    if (step === 'h_problems') track(step, 'problems', joinMulti('problems', problems));
+    else if (step === 'h_place') {
+      if (placeType) track(step, 'place_type', placeType);
+      if (sizeId) track(step, 'size', sizeId);
+      track(step, 'full_baths', String(fullBaths));
+      track(step, 'half_baths', String(halfBaths));
+    } else if (step === 'c_phases') track(step, 'c_phases', joinMulti('c_phases', cPhases));
+    else if (step === 'c_details') track(step, 'c_project_type', cProjectType);
+    else if (step === 'pm_type') {
+      track(step, 'pm_building_type', pmBuildingType);
+      track(step, 'pm_services', joinMulti('pm_services', pmServices));
+    } else if (step === 'pm_scale') track(step, 'pm_timing', pmTiming);
+    else if (step === 'b_space') {
+      track(step, 'b_space_type', bSpaceType);
+      track(step, 'b_size', bSizeBand);
+    } else if (step === 'b_schedule') track(step, 'b_visits', bVisits);
   };
 
   const goNext = () => {
     setFormError(null);
+    if (stepKey === 'h_place' && (!placeType || !sizeId)) {
+      setFormError(home.place.missingError);
+      return;
+    }
+    logContinue(stepKey);
     const next = stepsForPath[stepIdx + 1];
     if (next) setStepKey(next);
   };
@@ -193,6 +239,17 @@ export function QuoteWizard({
     setFormError(null);
     setConfirmed(false);
     setSavedLeadId(null);
+    setSituation(null);
+    setEmpty(null);
+    setLastCleaned(null);
+    setProblems([]);
+    setPlaceType(null);
+    setSizeId(null);
+    setFullBaths(1);
+    setHalfBaths(0);
+    setHowOften(null);
+    setTiming(null);
+    setAddOnIds([]);
     if (initialPath) {
       choosePath(initialPath);
     } else {
@@ -202,54 +259,122 @@ export function QuoteWizard({
     }
   };
 
-  // Residential pricing math (unchanged)
-  const price = useMemo(() => {
-    const base = baseFromSqft(sqft);
-    if (!base) return null;
-    const full = fullBaths;
-    const half = halfBaths;
-    const bathAdj = (full > 2 ? (full - 2) * 20 : 0) + half * 10;
-    const raw = (base + bathAdj) * PKGS[pkg].mult;
-    const effFreq = PKGS[pkg].recurring ? freq : 0;
-    const discounted = raw * (1 - FREQS[effFreq].disc);
-    return round5(discounted);
-  }, [sqft, pkg, freq, fullBaths, halfBaths]);
+  /* ---------- Home quiz: answers, match and price ---------- */
 
-  const toggleMulti = (list: string[], val: string, setter: (next: string[]) => void) => {
-    if (list.includes(val)) {
-      if (list.length > 1) setter(list.filter((x) => x !== val));
-    } else {
-      setter([...list, val]);
+  /** Answers with anything left over from a path they backed out of removed. */
+  const answers = useMemo<QuizAnswers | null>(
+    () =>
+      situation
+        ? {
+            situation,
+            problems,
+            empty: situation === 'move' ? empty : null,
+            lastCleaned: situation === 'move' ? null : lastCleaned,
+            howOften: situation === 'upkeep' ? howOften : null,
+          }
+        : null,
+    [situation, problems, empty, lastCleaned, howOften]
+  );
+  const match = useMemo(() => (answers ? matchPackage(answers) : null), [answers]);
+  const size = placeType && sizeId ? findSize(placeType, sizeId) : null;
+  const quote = useMemo(
+    () =>
+      answers && placeType && size
+        ? quoteQuiz(answers, { propertyType: placeType, sqft: size.sqft, fullBaths, halfBaths }, addOnIds)
+        : null,
+    [answers, placeType, size, fullBaths, halfBaths, addOnIds]
+  );
+  const recurringPlan = answers ? isRecurring(answers) : false;
+  const offeredAddOns = answers && match ? relevantAddOns(answers.problems, match) : [];
+
+  /** First homeowner step still missing an answer, or null when all are answered. */
+  const firstMissingStep = (): string | null => {
+    if (!situation) return HOME_FIRST_STEP;
+    if (situation === 'move' && empty === null) return 'h_empty';
+    if (situation !== 'move' && !lastCleaned) return 'h_last';
+    if (!placeType || !sizeId) return 'h_place';
+    if (situation === 'upkeep' && !howOften) return 'h_freq';
+    return null;
+  };
+
+  const buildSubmission = (stage: QuoteStage): HomeQuizSubmission | null => {
+    if (!answers || !placeType || !sizeId || !timing) return null;
+    return {
+      answers,
+      place: { type: placeType, sizeId, fullBaths, halfBaths },
+      addOnIds: offeredAddOns.filter((id) => addOnIds.includes(id)),
+      timing,
+      stage,
+    };
+  };
+
+  const chooseSituation = (s: Situation) => {
+    setSituation(s);
+    track('h_situation', 'situation', s);
+    setStepKey(homeSteps(s)[1]);
+  };
+
+  const choosePlaceType = (t: PropertyType) => {
+    if (t !== placeType) {
+      setPlaceType(t);
+      setSizeId(null);
     }
   };
 
-  // Save partial lead on home contact completion before revealing price
+  const chooseSize = (id: string) => {
+    if (!placeType) return;
+    const choice = findSize(placeType, id);
+    if (!choice) return;
+    setSizeId(id);
+    setFullBaths(choice.fullBaths);
+    setHalfBaths(choice.halfBaths);
+  };
+
+  const toggleProblem = (p: Problem) =>
+    setProblems((list) => (list.includes(p) ? list.filter((x) => x !== p) : [...list, p]));
+
+  const toggleAddOn = (id: QuizAddOnId) => {
+    const on = !addOnIds.includes(id);
+    setAddOnIds((list) => (on ? [...list, id] : list.filter((x) => x !== id)));
+    track('result', 'add_on', `${id}:${on ? 'on' : 'off'}`);
+  };
+
+  const saveHomeLead = async (stage: QuoteStage) => {
+    const homeQuiz = buildSubmission(stage);
+    if (!homeQuiz) return;
+    const res = await savePublicLead({
+      path: 'home',
+      leadId: savedLeadId,
+      customerName: leadName,
+      customerPhone: leadPhone,
+      customerEmail: leadEmail,
+      city: leadCity,
+      homeQuiz,
+      honeypot,
+    });
+    if (res.leadId) setSavedLeadId(res.leadId);
+  };
+
+  // Save the lead on contact completion, before revealing the price
   const handleHomeContactContinue = async () => {
     setFormError(null);
+    const missing = firstMissingStep();
+    if (missing) {
+      setStepKey(missing);
+      return;
+    }
     if (!leadName.trim() || !leadPhone.trim()) {
       setFormError(wizardCopy.common.requiredContactError);
       return;
     }
+    if (!timing) {
+      setFormError(home.timingError);
+      return;
+    }
+    track('h_contact', 'timing', timing);
     setSubmitting(true);
-    const effFreq = PKGS[pkg].recurring ? freq : 0;
     try {
-      const res = await savePublicLead({
-        path: 'home',
-        leadId: savedLeadId,
-        customerName: leadName,
-        customerPhone: leadPhone,
-        customerEmail: leadEmail,
-        city: leadCity,
-        serviceType: pkg <= 1 ? 'standard_clean' : pkg === 2 ? 'deep_clean' : 'move_out_clean',
-        preferredDate: leadDate || null,
-        homeSizeSqft: sqft,
-        homeBedrooms: beds === 'Studio' ? 0 : parseInt(beds || '2', 10),
-        homeBathrooms: fullBaths + halfBaths * 0.5,
-        quotedPrice: price,
-        notes: `Stage: quote_viewed | Package: ${PKGS[pkg].name} | Frequency: ${FREQS[effFreq].name} | Half baths: ${halfBaths}`,
-        honeypot,
-      });
-      if (res.leadId) setSavedLeadId(res.leadId);
+      await saveHomeLead('quote_viewed');
     } catch {
       // proceed to price reveal even if network fails
     } finally {
@@ -260,30 +385,22 @@ export function QuoteWizard({
 
   const handleConfirmHomeBooking = async () => {
     setSubmitting(true);
-    const effFreq = PKGS[pkg].recurring ? freq : 0;
+    track('result', 'booking', 'confirmed');
     try {
-      const res = await savePublicLead({
-        path: 'home',
-        leadId: savedLeadId,
-        customerName: leadName,
-        customerPhone: leadPhone,
-        customerEmail: leadEmail,
-        city: leadCity,
-        serviceType: pkg <= 1 ? 'standard_clean' : pkg === 2 ? 'deep_clean' : 'move_out_clean',
-        preferredDate: leadDate || null,
-        homeSizeSqft: sqft,
-        homeBedrooms: beds === 'Studio' ? 0 : parseInt(beds || '2', 10),
-        homeBathrooms: fullBaths + halfBaths * 0.5,
-        quotedPrice: price,
-        notes: `Stage: booking_requested | Package: ${PKGS[pkg].name} | Frequency: ${FREQS[effFreq].name} | Half baths: ${halfBaths}`,
-        honeypot,
-      });
-      if (res.leadId) setSavedLeadId(res.leadId);
+      await saveHomeLead('booking_requested');
     } catch {
       // keep UX smooth
     } finally {
       setSubmitting(false);
       setConfirmed(true);
+    }
+  };
+
+  const toggleMulti = (list: string[], val: string, setter: (next: string[]) => void) => {
+    if (list.includes(val)) {
+      if (list.length > 1) setter(list.filter((x) => x !== val));
+    } else {
+      setter([...list, val]);
     }
   };
 
@@ -361,11 +478,99 @@ export function QuoteWizard({
     setStepKey('b2b_done');
   };
 
-  const fmtSqft = (n: number) => (n >= 3000 ? '3,000+' : n.toLocaleString());
-  const effFreq = PKGS[pkg].recurring ? freq : 0;
+
+  /* ---------- Display helpers ---------- */
+  const names = home.packageNames;
+  const sizeText = (c: { type: PropertyType; sqftMin: number; sqftMax: number | null; custom: boolean }) =>
+    c.custom
+      ? home.place.customSizeText[c.type] ?? home.place.sizeText(c.sqftMin, null)
+      : home.place.sizeText(c.sqftMin, c.sqftMax);
+  const sizeHint = (c: { beds: number | null; bathsHint: number | null; custom: boolean }) =>
+    c.custom ? home.place.customHint : home.place.hintText(c.beds, c.bathsHint);
+
+  const priceBlock = (price: PriceResult, per: string, key: string) => {
+    if (price.kind === 'fixed') {
+      return (
+        <div className="rprice" key={key}>
+          <div className="rnum">${formatDollars(price.amount)}</div>
+          <div className="rper">{per}</div>
+        </div>
+      );
+    }
+    if (price.kind === 'range') {
+      return (
+        <div className="rprice" key={key}>
+          <div className="rnum" style={{ fontSize: 'clamp(28px, 7.4vw, 40px)' }}>
+            ${formatDollars(price.low)} to ${formatDollars(price.high)}
+          </div>
+          <div className="rper">
+            {per}
+            <br />
+            {home.rangeNote}
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  const counter = (
+    kind: 'full' | 'half',
+    label: string,
+    ariaWhat: string,
+    value: number,
+    set: (n: number) => void
+  ) => {
+    const id = `qw-${kind}-baths`;
+    const atMin = value <= BATH_LIMITS[kind].min;
+    const atMax = value >= BATH_LIMITS[kind].max;
+    return (
+      <>
+        <div className="baths-lbl sub" id={id}>
+          {label}
+        </div>
+        <div className="grid-opts" role="group" aria-labelledby={id} style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+          <button
+            type="button"
+            className="gopt"
+            aria-label={home.place.fewer(ariaWhat)}
+            disabled={atMin}
+            style={{ opacity: atMin ? 0.4 : 1 }}
+            onClick={() => set(clampBaths(kind, value - 1))}
+          >
+            &minus;
+          </button>
+          <output className="gopt" aria-live="polite" style={{ textAlign: 'center', cursor: 'default' }}>
+            {value}
+          </output>
+          <button
+            type="button"
+            className="gopt"
+            aria-label={home.place.more(ariaWhat)}
+            disabled={atMax}
+            style={{ opacity: atMax ? 0.4 : 1 }}
+            onClick={() => set(clampBaths(kind, value + 1))}
+          >
+            +
+          </button>
+        </div>
+      </>
+    );
+  };
+
+  const matchName = match ? names[match.ongoing ?? match.firstVisit] : '';
+  const firstKind = quote?.firstVisit.kind;
+  const showAddOns = (firstKind === 'fixed' || firstKind === 'range') && offeredAddOns.length > 0;
+  const coveragePkg = match ? match.ongoing ?? match.firstVisit : null;
+  const freqTitle = home.freq.options.find((o) => o.id === howOften)?.title ?? '';
 
   return (
-    <div className="qcard">
+    <div
+      className="qcard"
+      ref={cardRef}
+      onPointerDown={() => (interacted.current = true)}
+      onKeyDown={() => (interacted.current = true)}
+    >
       <div className="qbar">
         <i style={{ width: fillWidth }} />
       </div>
@@ -398,7 +603,10 @@ export function QuoteWizard({
                   key={tile.id}
                   type="button"
                   className={`opt${selectedPath === tile.id ? ' sel' : ''}`}
-                  onClick={() => choosePath(tile.id)}
+                  onClick={() => {
+                    logAnswer(sid(), tile.id, 'who', 'who', tile.id);
+                    choosePath(tile.id);
+                  }}
                 >
                   <span>
                     <span className="on-t">{tile.title}</span>
@@ -412,29 +620,21 @@ export function QuoteWizard({
           </div>
         )}
 
-        {/* HOME: Package */}
-        {stepKey === 'pkg' && (
-          <div className="qstep" key="pkg">
-            <h3>{wizardCopy.home.pkgHeading}</h3>
-            <p className="qhint">{wizardCopy.home.pkgHint}</p>
+        {/* HOME: What's going on at home? */}
+        {stepKey === 'h_situation' && (
+          <div className="qstep" key="h_situation">
+            <h3>{home.situation.heading}</h3>
+            <p className="qhint">{home.situation.hint}</p>
             <div className="opts">
-              {PKGS.map((p, i) => (
+              {home.situation.options.map((o) => (
                 <button
-                  key={p.name}
+                  key={o.id}
                   type="button"
-                  className={`opt${pkg === i ? ' sel' : ''}`}
-                  onClick={() => {
-                    setPkg(i);
-                    const nextSteps = PKGS[i].recurring
-                      ? ['pkg', 'sqft', 'beds', 'baths', 'freq', 'h_contact', 'result']
-                      : ['pkg', 'sqft', 'beds', 'baths', 'h_contact', 'result'];
-                    setStepKey(nextSteps[1]);
-                  }}
+                  className={`opt${situation === o.id ? ' sel' : ''}`}
+                  onClick={() => chooseSituation(o.id)}
                 >
                   <span>
-                    <span className="on-t">{p.name}</span>
-                    <br />
-                    <span className="on-d">{p.desc}</span>
+                    <span className="on-t">{o.title}</span>
                   </span>
                   <span className="arw">&rsaquo;</span>
                 </button>
@@ -450,147 +650,60 @@ export function QuoteWizard({
           </div>
         )}
 
-        {/* HOME: Sqft */}
-        {stepKey === 'sqft' && (
-          <div className="qstep" key="sqft">
-            <h3>{wizardCopy.home.sqftHeading}</h3>
-            <p className="qhint">{wizardCopy.home.sqftHint}</p>
-            <div className="slwrap">
-              <div className="slnum">
-                {fmtSqft(sqft)} <span>sqft</span>
-              </div>
-              <input
-                type="range"
-                min={300}
-                max={3000}
-                step={50}
-                value={sqft}
-                aria-label="Approximate square footage"
-                onChange={(e) => setSqft(+e.target.value)}
-              />
-              <div className="slrange">
-                <span>300</span>
-                <span>3,000+</span>
-              </div>
-              <div className="slman">
-                {wizardCopy.home.sqftExact}
-                <input
-                  type="number"
-                  min={100}
-                  max={3000}
-                  placeholder="sqft"
-                  aria-label="Exact square footage"
-                  onChange={(e) => {
-                    const v = parseInt(e.target.value || '0', 10);
-                    if (!isNaN(v) && v >= 100 && v <= 3000) setSqft(v);
-                  }}
-                />
-              </div>
-            </div>
-            <div className="qnav">
-              <button type="button" className="btn back" onClick={goBack}>
-                {wizardCopy.common.back}
-              </button>
-              <button type="button" className="btn btn-navy cont" onClick={goNext}>
-                {wizardCopy.common.continue}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* HOME: Beds */}
-        {stepKey === 'beds' && (
-          <div className="qstep" key="beds">
-            <h3>{wizardCopy.home.bedsHeading}</h3>
-            <p className="qhint">{wizardCopy.home.bedsHint}</p>
-            <div className="grid-opts">
-              {BED_OPTIONS.map((b) => (
-                <button
-                  key={b}
-                  type="button"
-                  className={`gopt${beds === b ? ' sel' : ''}`}
-                  onClick={() => {
-                    setBeds(b);
-                    goNext();
-                  }}
-                >
-                  {b}
-                </button>
-              ))}
-            </div>
-            <div className="qnav">
-              <button type="button" className="btn back" onClick={goBack}>
-                {wizardCopy.common.back}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* HOME: Baths */}
-        {stepKey === 'baths' && (
-          <div className="qstep" key="baths">
-            <h3>{wizardCopy.home.bathsHeading}</h3>
-            <p className="qhint">{wizardCopy.home.bathsHint}</p>
-            <div className="baths-lbl">{wizardCopy.home.fullBathsLabel}</div>
-            <div className="grid-opts">
-              {FULL_BATH_OPTIONS.map((b) => {
-                const count = parseInt(b, 10);
+        {/* HOME (move): Will the place be empty? */}
+        {stepKey === 'h_empty' && (
+          <div className="qstep" key="h_empty">
+            <h3>{home.empty.heading}</h3>
+            <p className="qhint">{home.empty.hint}</p>
+            <div className="opts">
+              {home.empty.options.map((o) => {
+                const value = o.id === 'yes';
                 return (
                   <button
-                    key={b}
+                    key={o.id}
                     type="button"
-                    className={`gopt${fullBaths === count ? ' sel' : ''}`}
-                    onClick={() => setFullBaths(count)}
+                    className={`opt${empty === value ? ' sel' : ''}`}
+                    onClick={() => {
+                      setEmpty(value);
+                      track('h_empty', 'empty', o.id);
+                      goNext();
+                    }}
                   >
-                    {b}
+                    <span>
+                      <span className="on-t">{o.title}</span>
+                    </span>
+                    <span className="arw">&rsaquo;</span>
                   </button>
                 );
               })}
             </div>
-            <div className="baths-lbl sub">{wizardCopy.home.halfBathsLabel}</div>
-            <div className="grid-opts">
-              {HALF_BATH_OPTIONS.map((b, i) => (
-                <button
-                  key={b}
-                  type="button"
-                  className={`gopt${halfBaths === i ? ' sel' : ''}`}
-                  onClick={() => setHalfBaths(i)}
-                >
-                  {b}
-                </button>
-              ))}
-            </div>
             <div className="qnav">
               <button type="button" className="btn back" onClick={goBack}>
                 {wizardCopy.common.back}
-              </button>
-              <button type="button" className="btn btn-navy cont" onClick={goNext}>
-                {wizardCopy.common.continue}
               </button>
             </div>
           </div>
         )}
 
-        {/* HOME: Frequency */}
-        {stepKey === 'freq' && (
-          <div className="qstep" key="freq">
-            <h3>{wizardCopy.home.freqHeading}</h3>
-            <p className="qhint">{wizardCopy.home.freqHint}</p>
+        {/* HOME: When was it last cleaned top to bottom? */}
+        {stepKey === 'h_last' && (
+          <div className="qstep" key="h_last">
+            <h3>{home.lastCleaned.heading}</h3>
+            <p className="qhint">{home.lastCleaned.hint}</p>
             <div className="opts">
-              {FREQS.map((f, i) => (
+              {home.lastCleaned.options.map((o) => (
                 <button
-                  key={f.name}
+                  key={o.id}
                   type="button"
-                  className={`opt${freq === i ? ' sel' : ''}`}
+                  className={`opt${lastCleaned === o.id ? ' sel' : ''}`}
                   onClick={() => {
-                    setFreq(i);
+                    setLastCleaned(o.id);
+                    track('h_last', 'last_cleaned', o.id);
                     goNext();
                   }}
                 >
                   <span>
-                    <span className="on-t">{f.name}</span>
-                    <br />
-                    <span className="on-d">{f.tag}</span>
+                    <span className="on-t">{o.title}</span>
                   </span>
                   <span className="arw">&rsaquo;</span>
                 </button>
@@ -604,46 +717,213 @@ export function QuoteWizard({
           </div>
         )}
 
-        {/* HOME: Contact (partial lead saved before price reveal) */}
+        {/* HOME: What bothers you most? */}
+        {stepKey === 'h_problems' && (
+          <div className="qstep" key="h_problems">
+            <h3>{home.problems.heading}</h3>
+            <p className="qhint">{home.problems.hint}</p>
+            <div className="opts">
+              {home.problems.options.map((o) => {
+                const on = problems.includes(o.id);
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className={`opt${on ? ' sel' : ''}`}
+                    aria-pressed={on}
+                    onClick={() => toggleProblem(o.id)}
+                  >
+                    <span>
+                      <span className="on-t">{o.title}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="qnav">
+              <button type="button" className="btn back" onClick={goBack}>
+                {wizardCopy.common.back}
+              </button>
+              <button type="button" className="btn btn-navy cont" onClick={goNext}>
+                {wizardCopy.common.continue}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* HOME: Tell us about the place */}
+        {stepKey === 'h_place' && (
+          <div className="qstep" key="h_place">
+            <h3>{home.place.heading}</h3>
+            <p className="qhint">{home.place.hint}</p>
+            <div className="baths-lbl" id="qw-place-type">
+              {home.place.typeLabel}
+            </div>
+            <div className="grid-opts" role="group" aria-labelledby="qw-place-type">
+              {PLACE_TYPES.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  className={`gopt${placeType === t ? ' sel' : ''}`}
+                  aria-pressed={placeType === t}
+                  onClick={() => choosePlaceType(t)}
+                >
+                  {home.place.types[t]}
+                </button>
+              ))}
+            </div>
+            {placeType && (
+              <>
+                <div className="baths-lbl sub" id="qw-place-size">
+                  {home.place.sizeLabel}
+                </div>
+                <div className="opts" role="group" aria-labelledby="qw-place-size">
+                  {sizeChoices(placeType).map((c) => {
+                    const hint = sizeHint(c);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={`opt${sizeId === c.id ? ' sel' : ''}`}
+                        aria-pressed={sizeId === c.id}
+                        onClick={() => chooseSize(c.id)}
+                      >
+                        <span>
+                          <span className="on-t">{sizeText(c)}</span>
+                          {hint && (
+                            <>
+                              <br />
+                              <span className="on-d">{hint}</span>
+                            </>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {counter('full', home.place.fullBathsLabel, 'Full baths', fullBaths, setFullBaths)}
+                {counter('half', home.place.halfBathsLabel, 'Half baths', halfBaths, setHalfBaths)}
+              </>
+            )}
+            {formError && <p className="rnote" style={{ color: '#9f1d1d', marginTop: 8 }}>{formError}</p>}
+            <div className="qnav">
+              <button type="button" className="btn back" onClick={goBack}>
+                {wizardCopy.common.back}
+              </button>
+              <button type="button" className="btn btn-navy cont" onClick={goNext}>
+                {wizardCopy.common.continue}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* HOME (upkeep): How often? */}
+        {stepKey === 'h_freq' && (
+          <div className="qstep" key="h_freq">
+            <h3>{home.freq.heading}</h3>
+            <p className="qhint">{home.freq.hint}</p>
+            <div className="opts">
+              {home.freq.options.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  className={`opt${howOften === o.id ? ' sel' : ''}`}
+                  onClick={() => {
+                    setHowOften(o.id);
+                    track('h_freq', 'how_often', o.id);
+                    goNext();
+                  }}
+                >
+                  <span>
+                    <span className="on-t">{o.title}</span>
+                    <br />
+                    <span className="on-d">{o.tag}</span>
+                  </span>
+                  <span className="arw">&rsaquo;</span>
+                </button>
+              ))}
+            </div>
+            <div className="qnav">
+              <button type="button" className="btn back" onClick={goBack}>
+                {wizardCopy.common.back}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* HOME: Your match + contact (lead saved before the price shows) */}
         {stepKey === 'h_contact' && (
           <div className="qstep" key="h_contact">
-            <h3>{wizardCopy.home.contactHeading}</h3>
-            <p className="qhint">{wizardCopy.home.contactHint}</p>
+            <h3>{home.matchHeading(matchName)}</h3>
+            {match && answers && (
+              <p className="qhint">
+                {home.matchReason({
+                  rule: match.rule,
+                  firstVisit: match.firstVisit,
+                  ongoing: match.ongoing,
+                  lastCleaned: answers.lastCleaned,
+                  howOften: answers.howOften,
+                  event: answers.situation === 'event',
+                })}
+              </p>
+            )}
             <div className="lead-form" style={{ marginTop: 0 }}>
+              <p className="qhint" style={{ marginTop: 0 }}>
+                {home.contactHint}
+              </p>
               <div className="field">
-                <label>Name *</label>
+                <label htmlFor="qw-name">Name *</label>
                 <input
+                  id="qw-name"
                   value={leadName}
                   onChange={(e) => setLeadName(e.target.value)}
                   placeholder="Full name"
+                  autoComplete="name"
                 />
               </div>
               <div className="row2">
                 <div className="field">
-                  <label>Phone *</label>
+                  <label htmlFor="qw-phone">Phone *</label>
                   <input
+                    id="qw-phone"
                     type="tel"
                     value={leadPhone}
                     onChange={(e) => setLeadPhone(e.target.value)}
                     placeholder="Mobile number"
+                    autoComplete="tel"
                   />
                 </div>
                 <div className="field">
-                  <label>City</label>
+                  <label htmlFor="qw-city">City</label>
                   <input
+                    id="qw-city"
                     value={leadCity}
                     onChange={(e) => setLeadCity(e.target.value)}
                     placeholder="e.g. Milton"
+                    autoComplete="address-level2"
                   />
                 </div>
               </div>
               <div className="field">
-                <label>Preferred date (optional)</label>
-                <input
-                  type="date"
-                  value={leadDate}
-                  onChange={(e) => setLeadDate(e.target.value)}
-                />
+                <label id="qw-timing">{home.timingLabel}</label>
+                <div
+                  className="grid-opts"
+                  role="group"
+                  aria-labelledby="qw-timing"
+                  style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}
+                >
+                  {home.timings.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`gopt${timing === t.id ? ' sel' : ''}`}
+                      aria-pressed={timing === t.id}
+                      onClick={() => setTiming(t.id)}
+                    >
+                      {t.title}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
             {formError && <p className="rnote" style={{ color: '#9f1d1d', marginTop: 8 }}>{formError}</p>}
@@ -657,33 +937,122 @@ export function QuoteWizard({
                 disabled={submitting}
                 onClick={handleHomeContactContinue}
               >
-                {wizardCopy.home.contactSubmit}
+                {home.contactSubmit}
               </button>
             </div>
           </div>
         )}
 
-        {/* HOME: Result (instant price) */}
-        {stepKey === 'result' && (
+        {/* HOME: Result */}
+        {stepKey === 'result' && match && quote && size && placeType && (
           <div className="qstep" key="result">
-            <div className="rprice">
-              <div className="rnum">{price ? `$${price}` : wizardCopy.home.customLabel}</div>
-              <div className="rper">
-                {price
-                  ? effFreq > 0
-                    ? wizardCopy.home.perVisit
-                    : PKGS[pkg].name
-                  : wizardCopy.home.customPer}
+            {quote.firstVisit.kind === 'photos' ? (
+              <div className="rprice">
+                <div className="rnum" style={{ fontSize: 26, lineHeight: 1.15 }}>
+                  {home.photosHeading}
+                </div>
+                <div className="rper">{names.full_reset}</div>
               </div>
-            </div>
+            ) : quote.firstVisit.kind === 'custom' ? (
+              <div className="rprice">
+                <div className="rnum">{home.customLabel}</div>
+                <div className="rper">{home.customPer[placeType]}</div>
+              </div>
+            ) : quote.ongoing && match.ongoing && howOften && howOften !== 'once' ? (
+              <>
+                {priceBlock(quote.firstVisit, home.firstVisitLabel(names[match.firstVisit]), 'first')}
+                {priceBlock(
+                  quote.ongoing,
+                  home.ongoingLabel(names[match.ongoing], home.freq.phrases[howOften], discountPct(match.frequency)),
+                  'ongoing'
+                )}
+              </>
+            ) : (
+              priceBlock(quote.firstVisit, names[match.firstVisit], 'only')
+            )}
+
             <div className="rsummary">
-              <b>{PKGS[pkg].name}</b> · {fmtSqft(sqft)} sqft · {beds || '2'} bed · {fullBaths} bath
-              {halfBaths > 0 && ` + ${halfBaths} half`}
-              {effFreq > 0 && ` · ${FREQS[effFreq].name}`}
-              {FREQS[effFreq].disc > 0 && ` (${Math.round(FREQS[effFreq].disc * 100)}% off)`}
+              <b>{matchName}</b> · {home.place.types[placeType]} · {sizeText(size)} ·{' '}
+              {home.summaryBaths(fullBaths, halfBaths)}
+              {recurringPlan && ` · ${freqTitle}`}
             </div>
+
+            {coveragePkg && problems.length > 0 && (
+              <div style={{ marginBottom: 14 }}>
+                <div className="baths-lbl">
+                  {recurringPlan ? home.coverageHeadingRecurring : home.coverageHeading}
+                </div>
+                {home.problems.options
+                  .filter((o) => problems.includes(o.id))
+                  .map((o) => {
+                    const lines = coverageFor(o.id, coveragePkg);
+                    const addable =
+                      showAddOns &&
+                      ((o.id === 'cupboards' && offeredAddOns.includes('inside_cabinets')) ||
+                        (o.id === 'kitchen' && offeredAddOns.includes('inside_oven')));
+                    return (
+                      <div className="rsummary" key={o.id} style={{ marginBottom: 6 }}>
+                        <b>{o.title}:</b>{' '}
+                        {lines.length > 0
+                          ? lines.join('; ')
+                          : `${home.coverageMissing}${addable ? home.coverageAddBelow : ''}`}
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+
+            {showAddOns && (
+              <div style={{ marginBottom: 16 }}>
+                <div className="baths-lbl" id="qw-addons">
+                  {home.addOnsHeading}
+                </div>
+                <div className="opts" role="group" aria-labelledby="qw-addons">
+                  {offeredAddOns.map((id) => {
+                    const on = addOnIds.includes(id);
+                    const price = addOnPrice(id);
+                    const inFirstVisit =
+                      recurringPlan &&
+                      match.firstVisit !== 'full_reset' &&
+                      addOnIncludedIn(id, match.firstVisit as PackageType);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`opt${on ? ' sel' : ''}`}
+                        aria-pressed={on}
+                        disabled={confirmed}
+                        onClick={() => toggleAddOn(id)}
+                      >
+                        <span>
+                          <span className="on-t">{home.addOnLabels[id]}</span>
+                          <br />
+                          <span className="on-d">
+                            {inFirstVisit ? home.addOnInFirstVisit(price) : home.addOnPrice(price, recurringPlan)}
+                          </span>
+                        </span>
+                        <span className="arw">{on ? home.addOnAdded : home.addOnAdd}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="rnote">
-              {price ? wizardCopy.home.priceNote : wizardCopy.home.customNote}
+              {quote.firstVisit.kind === 'photos' ? (
+                <>
+                  {home.photosNoteBefore}
+                  <a href={company.phoneSms} style={{ color: 'var(--navy)', textDecoration: 'underline', whiteSpace: 'nowrap' }}>
+                    {company.phoneDisplay}
+                  </a>
+                  {home.photosNoteAfter}
+                </>
+              ) : quote.firstVisit.kind === 'custom' ? (
+                home.customNote
+              ) : (
+                home.priceNote
+              )}
             </div>
 
             {!confirmed ? (
@@ -693,11 +1062,11 @@ export function QuoteWizard({
                 disabled={submitting}
                 onClick={handleConfirmHomeBooking}
               >
-                {wizardCopy.home.lockInButton}
+                {home.lockInButton}
               </button>
             ) : (
               <div className="confirm">
-                <b>{wizardCopy.home.confirmedTitle}</b> {wizardCopy.home.confirmedBody}
+                <b>{home.confirmedTitle}</b> {home.confirmedBody}
               </div>
             )}
 
