@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { safeRedirectPath } from '@/lib/safe-redirect';
 import { createClient } from '@/lib/supabase/server';
 
 export async function GET(request: Request) {
@@ -6,7 +7,7 @@ export async function GET(request: Request) {
   const code = searchParams.get('code');
   // Only same-site paths: `next=@evil.com` would otherwise leave this domain
   const requested = searchParams.get('next') ?? '/';
-  const next = requested.startsWith('/') ? requested : '/';
+  const next = safeRedirectPath(requested, '/');
 
   if (code) {
     const supabase = await createClient();

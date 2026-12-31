@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { safeRedirectPath } from '@/lib/safe-redirect';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,7 +28,7 @@ function EmployeeLoginContent() {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      const redirect = searchParams.get('redirect') ?? '/employee';
+      const redirect = safeRedirectPath(searchParams.get('redirect'), '/employee');
       window.location.href = redirect;
     } catch (err: unknown) {
       console.error('Login error:', err);

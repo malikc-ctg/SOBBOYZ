@@ -21,6 +21,7 @@ export async function POST(request: Request) {
       const { data: empByEmail } = await serviceClient
         .from('employees')
         .select('id, profile_id')
+        .is('profile_id', null)
         .ilike('email', exactEmailPattern(user.email))
         .maybeSingle();
       if (empByEmail) {

@@ -29,21 +29,12 @@ export async function GET() {
 
     // 2. If not found by profile_id, check if an employee record exists with this email (e.g. invited employee) and link it
     if (!employee && user.email) {
-      let { data: empByEmail } = await serviceClient
+      const { data: empByEmail } = await serviceClient
         .from('employees')
         .select('id, profile_id')
+        .is('profile_id', null)
         .ilike('email', exactEmailPattern(user.email))
         .maybeSingle();
-
-      if (!empByEmail && user.email.toLowerCase().endsWith('@gmial.com')) {
-        const normalized = user.email.toLowerCase().replace(/@gmial\.com$/, '@gmail.com');
-        const { data: fixedEmp } = await serviceClient
-          .from('employees')
-          .select('id, profile_id')
-          .ilike('email', exactEmailPattern(normalized))
-          .maybeSingle();
-        empByEmail = fixedEmp;
-      }
 
       if (empByEmail) {
         // Link profile_id to this employee
@@ -113,21 +104,12 @@ export async function PATCH(request: Request) {
     let currentEmployee = initialEmp;
 
     if (!currentEmployee && user.email) {
-      let { data: empByEmail } = await serviceClient
+      const { data: empByEmail } = await serviceClient
         .from('employees')
         .select('id, notes')
+        .is('profile_id', null)
         .ilike('email', exactEmailPattern(user.email))
         .maybeSingle();
-
-      if (!empByEmail && user.email.toLowerCase().endsWith('@gmial.com')) {
-        const normalized = user.email.toLowerCase().replace(/@gmial\.com$/, '@gmail.com');
-        const { data: fixedEmp } = await serviceClient
-          .from('employees')
-          .select('id, notes')
-          .ilike('email', exactEmailPattern(normalized))
-          .maybeSingle();
-        empByEmail = fixedEmp;
-      }
 
       if (empByEmail) {
         currentEmployee = empByEmail;

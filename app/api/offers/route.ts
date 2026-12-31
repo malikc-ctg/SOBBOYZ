@@ -30,6 +30,7 @@ export async function GET() {
       const { data: empByEmail } = await serviceClient
         .from('employees')
         .select('id, hourly_wage, notes')
+        .is('profile_id', null)
         .ilike('email', exactEmailPattern(user.email))
         .maybeSingle();
       if (empByEmail) employee = empByEmail;

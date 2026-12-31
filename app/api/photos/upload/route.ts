@@ -2,6 +2,15 @@ import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { logAudit } from '@/lib/audit';
 
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+  'image/gif': 'gif',
+};
+
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient();
@@ -72,8 +81,17 @@ export async function POST(request: NextRequest) {
       employeeId = (formData.get('employee_id') as string | null) || job.assigned_employee_id || null;
     }
 
+    // The bucket is public, so store images only. Some phones send HEIC photos
+    // without a type; fall back to the file extension for those.
+    const nameExt = (file.name?.split('.').pop() ?? '').toLowerCase().replace(/^jpeg$/, 'jpg');
+    const mimeType =
+      file.type || Object.keys(IMAGE_EXTENSIONS).find((type) => IMAGE_EXTENSIONS[type] === nameExt) || '';
+    const fileExt = IMAGE_EXTENSIONS[mimeType];
+    if (!fileExt || !/^[a-z_]+$/i.test(photoType)) {
+      return NextResponse.json({ error: 'Only JPEG, PNG, WebP, HEIC or GIF photos are allowed' }, { status: 400 });
+    }
+
     // Generate unique filename
-    const fileExt = file.name ? file.name.split('.').pop() : 'jpg';
     const fileName = `${jobId}/${photoType}_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
 
     // Upload to Supabase Storage bucket 'job_photos'
@@ -82,7 +100,8 @@ export async function POST(request: NextRequest) {
       .from('job_photos')
       .upload(fileName, file, {
         cacheControl: '3600',
-        upsert: true,
+        contentType: mimeType,
+        upsert: false,
       });
 
     if (uploadError) {

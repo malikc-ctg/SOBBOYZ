@@ -214,7 +214,7 @@ export async function createCustomerAccountAndLinkQuote(data: any) {
 
     // This form does not verify the email address, so it must never attach to a
     // client or employee record that already exists under that address.
-    const email = String(data.email ?? '').trim().toLowerCase().replace(/@gmial\.com$/, '@gmail.com');
+    const email = String(data.email ?? '').trim().toLowerCase();
     const pattern = exactEmailPattern(email);
     if (!pattern) return { success: false, error: 'Please enter a valid email address.' };
     const [existingCustomer, existingEmployee] = await Promise.all([
@@ -233,7 +233,7 @@ export async function createCustomerAccountAndLinkQuote(data: any) {
 
     // 1. Create the Auth User
     const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
-      email: data.email,
+      email,
       password: data.password,
       email_confirm: true,
       user_metadata: { role: 'customer', full_name: `${data.firstName} ${data.lastName}`.trim() },
@@ -249,7 +249,7 @@ export async function createCustomerAccountAndLinkQuote(data: any) {
     // 2. Ensure Profile Exists (Manually handle in case trigger fails)
     const { error: profileError } = await supabase.from('profiles').upsert({
       id: authUser.user.id,
-      email: data.email,
+      email,
       full_name: `${data.firstName} ${data.lastName}`.trim(),
       phone: data.phone,
       role: 'customer'
@@ -267,7 +267,7 @@ export async function createCustomerAccountAndLinkQuote(data: any) {
       .upsert({
         profile_id: authUser.user.id,
         full_name: `${data.firstName} ${data.lastName}`.trim(),
-        email: data.email,
+        email,
         phone: data.phone,
         address_line1: data.address,
         city: data.city || '',
@@ -298,7 +298,7 @@ export async function createCustomerAccountAndLinkQuote(data: any) {
       .insert({
         source: 'website_quote_account',
         customer_name: `${data.firstName} ${data.lastName}`.trim(),
-        customer_email: data.email,
+        customer_email: email,
         customer_phone: data.phone,
         city: data.address,
         service_type: service_type,
