@@ -288,14 +288,15 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
     router.push('/sobadmin');
   }, [router]);
 
-  // Keyboard shortcuts: ⌘1–⌘4 to jump directly to a workstation
+  // Keyboard shortcuts: ⌘1 to ⌘5 jump directly to a workstation
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
-        const idx = ['1', '2', '3', '4'].indexOf(e.key);
-        if (idx !== -1 && allowedWorkspaces[idx]) {
+        // Match the number shown in the switcher, whichever workspaces are hidden.
+        const workspace = allowedWorkspaces.find((w) => w.shortcut === e.key);
+        if (workspace) {
           e.preventDefault();
-          handleSelectWorkspace(allowedWorkspaces[idx].id);
+          handleSelectWorkspace(workspace.id);
         }
       }
     }

@@ -24,6 +24,7 @@ import type { Job, ChecklistData, JobOffer } from '@/types';
 import Link from 'next/link';
 
 import { PhotoUpload } from '@/components/employee/PhotoUpload';
+import { JobMedia } from '@/components/employee/JobMedia';
 import { SupplyCheck } from '@/components/employee/SupplyCheck';
 import { smartFetch } from '@/lib/offline-queue';
 
@@ -654,6 +655,8 @@ export default function EmployeeJobDetailPage() {
           )}
         </div>
       )}
+
+      {!['offered', 'cancelled'].includes(job.status) && <JobMedia jobId={job.id} />}
 
     </div>
   );

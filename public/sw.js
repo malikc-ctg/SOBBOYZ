@@ -45,6 +45,16 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
+  // Uploads go straight to the network, and media files are never cached:
+  // an original can be gigabytes, and its link is private and temporary.
+  if (
+    (url.origin !== self.location.origin && event.request.method !== 'GET') ||
+    url.searchParams.has('X-Amz-Signature') ||
+    url.pathname.startsWith('/api/content/')
+  ) {
+    return;
+  }
+
   // API calls: Network first, fallback to offline response
   if (url.pathname.startsWith('/api/')) {
     // Only cache GET requests

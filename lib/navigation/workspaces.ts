@@ -20,9 +20,10 @@ import {
   Radio,
   Map,
   type LucideIcon,
+  Clapperboard,
 } from 'lucide-react';
 
-export type WorkspaceId = 'dispatch' | 'sales' | 'workforce' | 'finance';
+export type WorkspaceId = 'dispatch' | 'sales' | 'workforce' | 'finance' | 'content';
 
 export interface WorkspaceNavItem {
   id: string;
@@ -289,6 +290,28 @@ export const WORKSPACES: WorkspaceConfig[] = [
       },
     ],
   },
+  {
+    id: 'content',
+    name: 'Content Library',
+    shortName: 'Content',
+    tagline: 'Job videos & photos for marketing',
+    shortcut: '5',
+    defaultHref: '/sobadmin/content',
+    icon: Clapperboard,
+    accentClass: 'text-rose-400 bg-rose-500/15 border-rose-500/30',
+    badgeBgClass: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
+    items: [
+      {
+        id: 'content-library',
+        href: '/sobadmin/content',
+        label: 'Media Library',
+        shortLabel: 'Library',
+        description: 'Upload and keep original videos and photos',
+        icon: Clapperboard,
+        group: 'Content',
+      },
+    ],
+  },
 ];
 
 export const WORKSPACE_MAP: Record<WorkspaceId, WorkspaceConfig> = {
@@ -296,6 +319,7 @@ export const WORKSPACE_MAP: Record<WorkspaceId, WorkspaceConfig> = {
   sales: WORKSPACES[1],
   workforce: WORKSPACES[2],
   finance: WORKSPACES[3],
+  content: WORKSPACES[4],
 };
 
 export interface UserProfileContext {
@@ -335,6 +359,10 @@ export function resolveWorkspaceFromPath(pathname: string): WorkspaceId {
     pathname.startsWith('/sobadmin/settings')
   ) {
     return 'finance';
+  }
+
+  if (pathname.startsWith('/sobadmin/content')) {
+    return 'content';
   }
 
   return 'dispatch';

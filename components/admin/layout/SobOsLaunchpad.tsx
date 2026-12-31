@@ -8,6 +8,7 @@ import {
   UserCheck,
   TrendingUp,
   ArrowRight,
+  Clapperboard,
 } from 'lucide-react';
 import { type OperationalCounts } from './WorkspaceSwitcher';
 import { type UserProfileContext, isLeadershipProfile } from '@/lib/navigation/workspaces';
@@ -72,6 +73,17 @@ export function SobOsLaunchpad({
       actionLabel: 'Launch Finance OS',
       visible: canViewFinance,
     },
+    {
+      id: 'content',
+      href: '/sobadmin/content',
+      title: 'Content Library',
+      iconBg: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30',
+      accentBorder: 'hover:border-rose-500/60',
+      icon: <Clapperboard className="w-6 h-6" />,
+      desc: 'Upload and keep original job videos and photos for marketing.',
+      actionLabel: 'Open Content Library',
+      visible: true,
+    },
   ].filter((w) => w.visible);
 
   const handleLaunchWorkstation = (href: string) => {
@@ -116,7 +128,7 @@ export function SobOsLaunchpad({
           </div>
         </div>
 
-        {/* 4 Big Visual OS Workstation Tiles */}
+        {/* Workstation tiles */}
         <div
           className={`grid grid-cols-1 md:grid-cols-2 ${
             WORKSTATIONS.length === 4 ? 'xl:grid-cols-4' : 'xl:grid-cols-3'
