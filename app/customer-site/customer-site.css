@@ -820,45 +820,50 @@ section.cs-block { padding: 88px 0; }
 .cform .field label { color: var(--navy); }
 
 /* --- Footer --- */
-.cs-footer { background: var(--navy-deep); color: var(--mist); padding: 64px 0 100px; }
-.ft { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; }
+.cs-footer { background: var(--navy-deep); color: var(--cream); padding: 64px 24px 28px; overflow: hidden; }
+.ft { display: grid; grid-template-columns: 1.5fr 0.9fr 0.7fr 1.5fr; gap: 40px; }
 .ft h4 {
   color: var(--cream);
   font-size: 14px;
   letter-spacing: 0.2em;
-  margin-bottom: 16px;
-  font-family: var(--display);
+  margin-bottom: 12px;
   font-weight: 600;
-  text-transform: uppercase;
 }
-.ft a { display: block; color: var(--mist); text-decoration: none; font-size: 15px; padding: 4px 0; }
-.ft a:hover { color: #fff; }
-.ft .ft-social {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  margin-top: 16px;
+.ft a { color: var(--cream); text-decoration: none; font-size: 15px; }
+.ft a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ft p { font-size: 14px; max-width: 46ch; }
+.ft .ft-phone {
+  display: block;
+  width: fit-content;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(36px, 3.6vw, 60px);
+  line-height: 1.1;
+  white-space: nowrap;
 }
-.ft .ft-social a {
-  display: inline-block;
-  font-size: 14px;
-  padding: 2px 0;
-  border-bottom: 1px solid var(--line-light);
+.ft .ft-phone:hover { text-decoration-thickness: 3px; text-underline-offset: 8px; }
+.ft-cta .ft-inline { margin: 12px 0 20px; }
+.ft-links a { display: block; padding: 4px 0; }
+.ft-inline { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.ft-inline a { padding: 2px 0; border-bottom: 1px solid var(--line-light); }
+.ft .ft-inline a:hover { text-decoration: none; border-bottom-color: var(--cream); }
+.ft-info { display: grid; gap: 24px; align-content: start; }
+.ft-legal { margin-top: 44px; font-size: 13px; }
+
+/* Full-width wordmark. Letter movement is set in FooterWordmark.tsx. */
+.fw { margin-top: 28px; }
+.fw svg { display: block; width: 100%; }
+.fw-wave { height: clamp(26px, 5vw, 96px); fill: var(--wave); }
+.fw-word { height: auto; margin-top: clamp(10px, 1.6vw, 30px); overflow: visible; fill: var(--cream); }
+.fw-letter {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
-.ft .ft-social a:hover {
-  border-bottom-color: var(--cream);
-}
-.ft p { font-size: 14px; }
-.copyright {
-  margin-top: 46px;
-  padding-top: 22px;
-  border-top: 1px solid var(--line-light);
-  font-size: 13px;
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
+.fw-wait .fw-slot { transform: translateY(115%); }
+.fw-rise .fw-slot { transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .fw-letter, .fw-slot { transition: none !important; }
 }
 
 /* --- Mobile Bottom Bar --- */
@@ -966,6 +971,8 @@ section.cs-block { padding: 88px 0; }
 /* --- Small phones --- */
 @media (max-width: 480px) {
   .wrap { padding: 0 16px; }
+  /* The bottom bar is shorter here (see .mbar a below). */
+  .cs-root { padding-bottom: calc(46px + env(safe-area-inset-bottom, 0px)); }
   .hd { height: 60px; }
   .cs-header .logo img { height: 17px; }
   .cs-nav.open { top: 60px; padding: 8px 16px 16px; }
@@ -1000,8 +1007,10 @@ section.cs-block { padding: 88px 0; }
   .proof .chip { font-size: 11px; padding: 7px 12px; }
   .chip { font-size: 12px; padding: 8px 14px; }
 
-  .ft { grid-template-columns: 1fr; gap: 28px; }
-  .copyright { flex-direction: column; text-align: center; }
+  .cs-footer { padding: 48px 16px 20px; }
+  .ft { gap: 32px 20px; }
+  .ft-cta, .ft-info { grid-column: 1 / -1; }
+  .ft .ft-phone { font-size: 44px; }
 
   .mbar a { padding: 13px 4px; font-size: 12px; letter-spacing: 0.1em; }
 

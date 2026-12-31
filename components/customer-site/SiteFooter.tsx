@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { company, footer, nav, showEmail, showHours } from '@/content/site';
 import { visibleProjects } from '@/content/projects';
+import { FooterWordmark } from './FooterWordmark';
 
 export function SiteFooter() {
   const hasProjects = visibleProjects().length > 0;
@@ -25,67 +26,60 @@ export function SiteFooter() {
 
   return (
     <footer className="cs-footer">
-      <div className="wrap">
-        <div className="ft">
-          <div>
-            <Link className="logo" href="/" style={{ marginBottom: 16 }}>
-              <img
-                src="/nav-logo.png?v=2"
-                alt={nav.logoAlt}
-                style={{ height: '22px', width: 'auto', display: 'block' }}
-              />
+      <div className="ft">
+        <div className="ft-cta">
+          <h4>{footer.contact.heading}</h4>
+          <a className="ft-phone" href={company.phoneTel} aria-label={footer.contact.call}>
+            {company.phoneDisplay}
+          </a>
+          <div className="ft-inline">
+            <a href={company.phoneSms}>{footer.contact.text}</a>
+            {showEmail() && <a href={`mailto:${company.email}`}>{company.email}</a>}
+          </div>
+          {showHours() && <p>{company.hours}</p>}
+          <p>{footer.description()}</p>
+        </div>
+        <div className="ft-links">
+          <h4>{footer.services.heading}</h4>
+          {footer.services.links.map((l) => (
+            <Link key={l.href + l.label} href={l.href}>
+              {l.label}
             </Link>
-            <p>{footer.description()}</p>
-            <p style={{ marginTop: 14 }}>
-              <strong style={{ color: 'var(--cream)' }}>{footer.serviceAreasHeading}:</strong>{' '}
-              {footer.serviceAreasText()}
-            </p>
-            {socialItems.length > 0 && (
-              <div className="ft-social">
+          ))}
+        </div>
+        <div className="ft-links">
+          <h4>{footer.companyCol.heading}</h4>
+          {companyLinks.map((l) => (
+            <Link key={l.href} href={l.href}>
+              {l.label}
+            </Link>
+          ))}
+        </div>
+        <div className="ft-info">
+          <div>
+            <h4>{footer.findUsHeading}</h4>
+            <p>{footer.location}</p>
+          </div>
+          {socialItems.length > 0 && (
+            <div>
+              <h4>{footer.followUsHeading}</h4>
+              <div className="ft-inline">
                 {socialItems.map((item) => (
-                  <a
-                    key={item.href}
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer">
                     {item.label}
                   </a>
                 ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
           <div>
-            <h4>{footer.services.heading}</h4>
-            {footer.services.links.map((l) => (
-              <Link key={l.href + l.label} href={l.href}>
-                {l.label}
-              </Link>
-            ))}
+            <h4>{footer.serviceAreasHeading}</h4>
+            <p>{footer.serviceAreasText()}</p>
           </div>
-          <div>
-            <h4>{footer.companyCol.heading}</h4>
-            {companyLinks.map((l) => (
-              <Link key={l.href} href={l.href}>
-                {l.label}
-              </Link>
-            ))}
-          </div>
-          <div>
-            <h4>{footer.contact.heading}</h4>
-            <a href={company.phoneTel}>{footer.contact.call}</a>
-            <a href={company.phoneSms}>{footer.contact.text}</a>
-            {showEmail() && (
-              <a href={`mailto:${company.email}`}>{company.email}</a>
-            )}
-            {showHours() && <p style={{ marginTop: 8 }}>{company.hours}</p>}
-          </div>
-        </div>
-        <div className="copyright">
-          <span>{footer.copyright}</span>
-          <span>{footer.location}</span>
         </div>
       </div>
+      <p className="ft-legal">{footer.copyright}</p>
+      <FooterWordmark label={nav.logoAlt} />
     </footer>
   );
 }

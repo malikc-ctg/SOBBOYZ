@@ -189,6 +189,8 @@ export const footer = {
     googleReviews: 'Google reviews',
   },
   copyright: `© 2026 ${company.legalName} All rights reserved.`,
+  findUsHeading: 'Find us',
+  followUsHeading: 'Follow us',
   location: 'Milton, Ontario.',
 };
 
