@@ -686,6 +686,7 @@ section.cs-block { padding: 88px 0; }
 .checker { margin-top: 26px; max-width: 520px; }
 .checker .crow { display: flex; gap: 10px; }
 .checker input {
+  min-width: 0;
   flex: 1;
   padding: 13px 15px;
   border: 1.5px solid var(--line);
