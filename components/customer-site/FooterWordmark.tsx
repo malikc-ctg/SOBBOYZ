@@ -22,9 +22,6 @@ const LETTERS = [
 const VIEW_W = 1518;
 const VIEW_H = 210;
 
-/** The wave from the logo. */
-const WAVE = 'M0 100 V59.1C24 63.8 47 71.0 71 73.0C95 75.1 119 74.9 142 71.5C166 68.0 190 60.0 214 52.5C237 45.1 261 31.0 285 26.6C308 22.1 332 23.5 356 25.7C380 28.0 403 36.7 427 40.1C451 43.6 474 49.1 498 46.7C523 44.1 548 30.9 573 23.6C597 16.6 620 5.5 644 3.6C668 1.7 692 7.8 715 12.2C739 16.6 763 25.1 786 30.2C810 35.2 834 40.9 858 42.5C881 44.2 905 46.7 929 39.9C953 33.2 976 14.6 1000 2.0V100Z';
-
 /** How far from the cursor a letter still reacts, and how far it moves, in viewBox units. */
 const REACH = 230;
 const MAX_TILT = 13;
@@ -111,9 +108,6 @@ export function FooterWordmark({ label }: { label: string }) {
 
   return (
     <div className="fw" role="img" aria-label={label}>
-      <svg className="fw-wave" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
-        <path d={WAVE} />
-      </svg>
       <svg ref={svgRef} className="fw-word" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} aria-hidden="true">
         {/* Gives the gaps between letters a surface, so hovering does not flicker. */}
         <rect width={VIEW_W} height={VIEW_H} fill="none" pointerEvents="all" />

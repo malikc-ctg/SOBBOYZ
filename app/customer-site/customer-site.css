@@ -850,18 +850,25 @@ section.cs-block { padding: 88px 0; }
 .ft-info { display: grid; gap: 24px; align-content: start; }
 .ft .ft-legal { margin-top: 18px; font-size: 13px; }
 
-/* Skyline, wave and full-width wordmark. The wave overlaps the skyline by its own height. */
-.cs-footer { --wave-h: clamp(26px, 5vw, 96px); }
-.ft-sky { display: block; width: 100%; height: auto; margin-top: 28px; }
-/* Four columns: the tall buildings rise into the space under the shorter columns. */
-@media (min-width: 961px) { .ft-sky { margin-top: -84px; } }
-@media (min-width: 1200px) and (max-width: 1535px) { .ft-sky { margin-top: -112px; } }
+/* Dithered skyline (FooterArt.tsx). The picture starts behind the link columns
+   and fades in, so its height is the space below them plus that overlap. */
+.cs-footer { position: relative; isolation: isolate; }
+.ft { position: relative; z-index: 1; }
+.ft-art { position: relative; margin: 0 -24px; height: max(calc(21vw + 212px), 37vw); --overlap: 210px; }
+.ft-art canvas, .ft-art-still {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: block;
+  width: 100%;
+  height: calc(100% + var(--overlap));
+}
+.ft-art-still { object-fit: cover; object-position: 64% 100%; }
+@media (max-width: 960px) { .ft-art { height: calc(20vw + 270px); --overlap: 60px; } }
 
 /* Letter movement is set in FooterWordmark.tsx. */
-.fw { position: relative; margin-top: calc(-1 * var(--wave-h)); }
-.fw svg { display: block; width: 100%; }
-.fw-wave { height: var(--wave-h); fill: var(--wave); }
-.fw-word { height: auto; margin-top: clamp(10px, 1.6vw, 30px); overflow: visible; fill: var(--cream); }
+.fw { position: relative; margin-top: clamp(14px, 1.9vw, 34px); }
+.fw-word { display: block; width: 100%; height: auto; overflow: visible; fill: var(--cream); }
 .fw-letter {
   transform-box: fill-box;
   transform-origin: center;
@@ -1015,6 +1022,7 @@ section.cs-block { padding: 88px 0; }
   .chip { font-size: 12px; padding: 8px 14px; }
 
   .cs-footer { padding: 48px 16px 20px; }
+  .ft-art { margin: 0 -16px; height: 366px; --overlap: 40px; }
   .ft { gap: 32px 20px; }
   .ft-cta, .ft-info { grid-column: 1 / -1; }
   .ft .ft-phone { font-size: 44px; }

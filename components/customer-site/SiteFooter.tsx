@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { company, footer, nav, showEmail, showHours } from '@/content/site';
 import { visibleProjects } from '@/content/projects';
+import { FooterArt } from './FooterArt';
 import { FooterWordmark } from './FooterWordmark';
 
 export function SiteFooter() {
@@ -79,10 +80,7 @@ export function SiteFooter() {
           </div>
         </div>
       </div>
-      <picture>
-        <source media="(max-width: 600px)" srcSet="/footer-skyline-phone.svg" width={560} height={244} />
-        <img className="ft-sky" src="/footer-skyline.svg" alt="" width={1392} height={306} loading="lazy" />
-      </picture>
+      <FooterArt />
       <FooterWordmark label={nav.logoAlt} />
     </footer>
   );
