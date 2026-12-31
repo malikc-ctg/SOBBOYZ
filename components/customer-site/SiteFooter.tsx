@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import { company, footer, nav, showEmail, showHours } from '@/content/site';
+import { company, footer, showEmail, showHours } from '@/content/site';
 import { visibleProjects } from '@/content/projects';
 import { FooterArt } from './FooterArt';
-import { FooterWordmark } from './FooterWordmark';
 
 export function SiteFooter() {
   const hasProjects = visibleProjects().length > 0;
@@ -86,7 +85,6 @@ export function SiteFooter() {
         </div>
       </div>
       <FooterArt />
-      <FooterWordmark label={nav.logoAlt} />
     </footer>
   );
 }

@@ -221,7 +221,9 @@ type Uniform = (typeof UNIFORMS)[number];
 
 /** Starts the artwork and returns a function that stops it. Throws if the browser cannot run it. */
 function startArt(canvas: HTMLCanvasElement, footer: HTMLElement, city: HTMLImageElement, onLost: () => void) {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+  // Keep alpha on: with an opaque canvas the browser skips the footer colour behind
+  // it, and an empty line shows on phones where the canvas starts mid-pixel.
+  const gl = canvas.getContext('webgl2', { antialias: false });
   if (!gl) throw new Error('WebGL 2 is not available');
 
   const compile = (type: number, source: string) => {
