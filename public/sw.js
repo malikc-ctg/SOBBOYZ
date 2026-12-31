@@ -1,5 +1,6 @@
 // Sea of Blue — PWA Service Worker
-const CACHE_NAME = 'sob-enterprise-v2';
+// v3 drops caches that may hold a saved redirect, which breaks the next page load.
+const CACHE_NAME = 'sob-enterprise-v3';
 
 const STATIC_ASSETS = [
   '/employee',
@@ -16,7 +17,9 @@ self.addEventListener('install', (event) => {
       return Promise.allSettled(
         STATIC_ASSETS.map((asset) =>
           fetch(asset).then((res) => {
-            if (res.ok) return cache.put(asset, res);
+            // Logged out, /employee redirects to the login page. Saving that would
+            // make the browser refuse the page after login.
+            if (res.ok && !res.redirected) return cache.put(asset, res);
           }).catch((err) => console.warn(`[SW] Failed to cache ${asset}:`, err))
         )
       );
@@ -81,7 +84,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       const fetchPromise = fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && !networkResponse.bodyUsed) {
+        if (networkResponse && networkResponse.status === 200 && !networkResponse.redirected && !networkResponse.bodyUsed) {
           try {
             const clone = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => {
