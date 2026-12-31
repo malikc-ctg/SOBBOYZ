@@ -849,12 +849,13 @@ section.cs-block { padding: 88px 0; }
 .ft .ft-inline a:hover { text-decoration: none; border-bottom-color: var(--cream); }
 .ft-info { display: grid; gap: 24px; align-content: start; }
 .ft .ft-legal { margin-top: 18px; font-size: 13px; }
+.ft .ft-legal a { display: block; width: fit-content; margin-top: 4px; font-size: 12px; opacity: 0.8; }
 
 /* Dithered skyline (FooterArt.tsx). The picture starts behind the link columns
    and fades in, so its height is the space below them plus that overlap. */
 .cs-footer { position: relative; isolation: isolate; }
 .ft { position: relative; z-index: 1; }
-.ft-art { position: relative; margin: 0 -24px; height: max(calc(21vw + 212px), 37vw); --overlap: 210px; }
+.ft-art { position: relative; margin: 0 -24px; height: max(calc(21vw + 240px), 39vw); --overlap: 210px; }
 .ft-art canvas, .ft-art-still {
   position: absolute;
   left: 0;

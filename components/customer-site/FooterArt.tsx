@@ -7,7 +7,9 @@ import { useEffect, useRef, useState } from 'react';
  * shown on a CRT. The scene is still. Only the logo wave and the CRT refresh
  * band move. Decorative, so it is hidden from assistive technology.
  *
- * /footer-city.png is a render of a 3D model, not a picture: see city() below.
+ * /footer-city.png is a render of the real downtown buildings (footprints and heights
+ * from Overture Maps and OpenStreetMap), seen from the harbour. See city() below.
+ * That data has to be credited: footer.skylineCredit in content/site.ts.
  * /footer-art.webp is a still of the result, for browsers without WebGL 2.
  */
 
@@ -162,7 +164,8 @@ bool wave(vec2 c,out vec3 col) {
   float mr=WV.w*.62,mf=M.z*exp(-dot(v,v)/(mr*mr)),an=mf*.42;
   q=M.xy+mat2(cos(an),-sin(an),sin(an),cos(an))*v*(1.-mf*.26);
   float x=(q.x-WV.x)/WV.z;
-  if(x<0.||x>1.||q.y>WV.y+WV.w*.3)return false;
+  if(q.y>WV.y+WV.w*.3)return false;
+  x=clamp(x,0.,1.);
   float sw=(sin(x*9.4-T*.9)*.6+sin(x*16.-T*1.45+1.3)*.4)*WV.w*.045;
   float top=WV.y-texture(K,vec2(x,.5)).r*WV.w+sw;
   if(q.y<top)return false;
@@ -202,8 +205,6 @@ void main() {
   float hb=d>0.?exp(-d/85.):exp(-d*d/90.);
   col*=1.+.30*hb*fade;
   col+=vec3(.030,.045,.065)*hb*fade;
-  float vg=1.-.34*pow(abs(n.x),7.)*fade;
-  col=mix(bg*.92,col,vg);
   o=vec4(mix(bg,col,smoothstep(0.,FD*.5,p0.y)),1);
 }
 #endif`;
@@ -289,7 +290,6 @@ function startArt(canvas: HTMLCanvasElement, footer: HTMLElement, city: HTMLImag
   /** Places everything from the real page layout, then redraws the still scene. */
   const layout = () => {
     const box = canvas.getBoundingClientRect();
-    const word = footer.querySelector('.fw-word')!.getBoundingClientRect();
     const legal = footer.querySelector('.ft-legal')!.getBoundingClientRect();
     const width = box.width;
     height = box.height;
@@ -307,15 +307,15 @@ function startArt(canvas: HTMLCanvasElement, footer: HTMLElement, city: HTMLImag
 
     const phone = width < 700;
     const scale = phone ? Math.max(0.47, width / 1200) : width / CITY_WIDTH;
-    const waveH = word.width * WAVE_RATIO;
-    const waterline = height - waveH * (phone ? 1.02 : 0.8);
+    const waveH = width * WAVE_RATIO;
+    const waterline = height - waveH * (phone ? 1.06 : 0.93);
     const towerX = width * (phone ? 0.6 : 0.6385);
     values.R = [width, height];
     values.D = [dpr];
     values.S = [scale];
     values.TX = [towerX];
     values.WL = [waterline];
-    values.WV = [word.left - box.left, height + 3, word.width, waveH + 3];
+    values.WV = [0, height + 3, width, waveH + 3];
     values.FD = [phone ? 60 : 190];
     if (phone) {
       values.MN = [width * 0.24, waterline - (228 * scale) / 0.47, 30];

@@ -189,6 +189,11 @@ export const footer = {
     googleReviews: 'Google reviews',
   },
   copyright: `© 2026 ${company.legalName} All rights reserved.`,
+  /** Required by the licence of the map data behind the footer skyline. */
+  skylineCredit: {
+    label: 'Skyline map data © OpenStreetMap, Overture Maps',
+    href: 'https://www.openstreetmap.org/copyright',
+  },
   findUsHeading: 'Find us',
   followUsHeading: 'Follow us',
   location: 'Milton, Ontario.',

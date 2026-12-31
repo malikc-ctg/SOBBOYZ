@@ -39,7 +39,12 @@ export function SiteFooter() {
           </div>
           {showHours() && <p>{company.hours}</p>}
           <p>{footer.description()}</p>
-          <p className="ft-legal">{footer.copyright}</p>
+          <p className="ft-legal">
+            {footer.copyright}
+            <a href={footer.skylineCredit.href} target="_blank" rel="noopener noreferrer">
+              {footer.skylineCredit.label}
+            </a>
+          </p>
         </div>
         <div className="ft-links">
           <h4>{footer.services.heading}</h4>
