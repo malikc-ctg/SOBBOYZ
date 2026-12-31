@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/api-auth';
+import { exactEmailPattern } from '@/lib/employee-access';
 
 export async function GET() {
   try {
@@ -29,7 +30,7 @@ export async function GET() {
       const { data: empByEmail } = await serviceClient
         .from('employees')
         .select('id, hourly_wage, notes')
-        .ilike('email', user.email)
+        .ilike('email', exactEmailPattern(user.email))
         .maybeSingle();
       if (empByEmail) employee = empByEmail;
     }

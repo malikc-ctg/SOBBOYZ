@@ -5,9 +5,13 @@ import { draftDossierEmailWithClaude, runTranscriptAutopilot } from '@/lib/sales
 import { sendEmailViaRepGmail } from '@/lib/sales/followups/gmailAgent';
 import { runEngineForTaskAction } from '@/lib/sales/followups/executor';
 import { resolveRepConfig } from '@/lib/sales/followups/config';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireRole(SALES_ROLES);
+    if (auth instanceof NextResponse) return auth;
+
     const { searchParams } = new URL(request.url);
     const leadId = searchParams.get('leadId');
     if (!leadId) {
@@ -35,6 +39,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireRole(SALES_ROLES);
+    if (auth instanceof NextResponse) return auth;
+
     const supabaseUserClient = await createClient();
     const {
       data: { user },

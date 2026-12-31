@@ -2,6 +2,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveOrCreateZone } from '@/lib/zone-matcher';
 import { requireRole, requireAuth } from '@/lib/api-auth';
+import { crewJobIds, findEmployeeId, redactJobForEmployee } from '@/lib/employee-access';
 import { rateLimit } from '@/lib/rate-limit';
 
 export async function POST(request: NextRequest) {
@@ -113,10 +114,17 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireAuth();
+    if (auth instanceof NextResponse) return auth;
+
     const supabase = await createServiceClient();
-    
-    // Bypass authentication as requested by the user to auto-load admin console
-    const isAdmin = true;
+    const isAdmin = auth.role === 'admin';
+
+    // Everyone else must be an employee, and only ever sees their own jobs.
+    const ownEmployeeId = isAdmin ? null : await findEmployeeId(supabase, auth);
+    if (!isAdmin && !ownEmployeeId) {
+      return NextResponse.json({ error: 'Forbidden: insufficient permissions' }, { status: 403 });
+    }
 
     const { searchParams } = new URL(request.url);
 
@@ -141,22 +149,30 @@ export async function GET(request: NextRequest) {
     if (zone_id) query = query.eq('zone_id', zone_id);
 
     const employee_id = searchParams.get('employee_id');
-    if (employee_id) query = query.eq('assigned_employee_id', employee_id);
+    if (ownEmployeeId) {
+      const crewIds = await crewJobIds(supabase, ownEmployeeId);
+      const own = [
+        `assigned_employee_id.eq.${ownEmployeeId}`,
+        `assigned_employee_ids.cs.{${ownEmployeeId}}`,
+      ];
+      if (crewIds.length > 0) own.push(`id.in.(${crewIds.join(',')})`);
+      query = query.or(own.join(','));
+    } else if (employee_id) {
+      query = query.eq('assigned_employee_id', employee_id);
+    }
 
     const customer_id = searchParams.get('customer_id');
     if (customer_id) query = query.eq('customer_id', customer_id);
     
-    // Security check bypassed
-
     const limit = searchParams.get('limit');
     if (limit) query = query.limit(parseInt(limit));
 
     const { data, error } = await query;
     if (error) throw error;
 
-    return NextResponse.json(data);
+    return NextResponse.json(isAdmin ? data : (data ?? []).map(redactJobForEmployee));
   } catch (err: unknown) {
     console.error('GET /api/jobs error:', err);
-    return NextResponse.json({ error: (err as Error).message, stack: (err as Error).stack, fullError: err }, { status: 500 });
+    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }
 }

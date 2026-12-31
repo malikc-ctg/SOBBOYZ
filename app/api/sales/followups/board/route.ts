@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { FOLLOWUP_CONFIG, resolveRepConfig } from '@/lib/sales/followups/config';
 import { isTaskOverdue, getDueBucket } from '@/lib/sales/followups/schedule';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireRole(SALES_ROLES);
+    if (auth instanceof NextResponse) return auth;
+
     const supabaseUserClient = await createClient();
     const {
       data: { user },

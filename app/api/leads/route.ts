@@ -1,6 +1,6 @@
 import { createServiceClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
-import { requireRole } from '@/lib/api-auth';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { compareLeadsForDuplicate, buildMergedLeadUpdate } from '@/lib/sales/leadDeduplication';
 
@@ -10,8 +10,8 @@ export async function POST(request: NextRequest) {
   if (limited) return limited;
 
   try {
-  // Admin-only
-  const auth = await requireRole(['admin']);
+  // Admins and sales staff
+  const auth = await requireRole(SALES_ROLES);
   if (auth instanceof NextResponse) return auth;
 
     const supabase = await createServiceClient();
@@ -91,8 +91,8 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
-  // Admin-only
-  const auth = await requireRole(['admin']);
+  // Admins and sales staff
+  const auth = await requireRole(SALES_ROLES);
   if (auth instanceof NextResponse) return auth;
 
     const supabase = await createServiceClient();

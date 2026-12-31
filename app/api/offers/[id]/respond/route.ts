@@ -1,6 +1,7 @@
 import { createServiceClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/api-auth';
+import { findEmployeeId } from '@/lib/employee-access';
 
 export async function POST(
   request: NextRequest,
@@ -26,6 +27,11 @@ export async function POST(
       .single();
 
     if (offerError || !offer) {
+      return NextResponse.json({ error: 'Offer not found' }, { status: 404 });
+    }
+
+    // Only the employee who received the offer (or an admin) may answer it
+    if (auth.role !== 'admin' && offer.employee_id !== (await findEmployeeId(supabase, auth))) {
       return NextResponse.json({ error: 'Offer not found' }, { status: 404 });
     }
 

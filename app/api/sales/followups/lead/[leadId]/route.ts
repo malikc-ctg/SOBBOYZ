@@ -3,12 +3,16 @@ import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { z } from 'zod';
 import { runEngineForLeadSignal } from '@/lib/sales/followups/executor';
 import { FOLLOWUP_CONFIG, resolveRepConfig } from '@/lib/sales/followups/config';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: { leadId: string } }
 ) {
   try {
+    const auth = await requireRole(SALES_ROLES);
+    if (auth instanceof NextResponse) return auth;
+
     const supabaseUserClient = await createClient();
     const {
       data: { user },
@@ -139,6 +143,9 @@ export async function POST(
   { params }: { params: { leadId: string } }
 ) {
   try {
+    const auth = await requireRole(SALES_ROLES);
+    if (auth instanceof NextResponse) return auth;
+
     const supabaseUserClient = await createClient();
     const {
       data: { user },

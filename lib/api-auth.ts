@@ -1,5 +1,24 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
+import { timingSafeEqual } from 'crypto';
+
+/** Roles allowed to use Sales OS and the CRM. Finance and operations stay admin-only. */
+export const SALES_ROLES = ['admin', 'sales'];
+
+/**
+ * True when the request carries the scheduler secret (Vercel Cron sends it as a
+ * bearer token). Fails closed: with no CRON_SECRET configured nothing passes.
+ */
+export function isCronRequest(request: Request): boolean {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) {
+    console.error('CRON_SECRET is not configured; refusing scheduled request');
+    return false;
+  }
+  const given = Buffer.from(request.headers.get('authorization') ?? '');
+  const expected = Buffer.from(`Bearer ${secret}`);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
 
 /**
  * Verifies the request is from an authenticated user.
@@ -33,9 +52,10 @@ export async function requireAuth(): Promise<
       .eq('id', user.id)
       .maybeSingle();
 
+    // Never read a role from user_metadata: users can edit their own.
     return {
       ...user,
-      role: profile?.role || user.app_metadata?.role || user.user_metadata?.role || 'authenticated',
+      role: profile?.role || user.app_metadata?.role || 'authenticated',
       full_name: profile?.full_name || user.user_metadata?.full_name || null,
       title: profile?.title || null,
     };

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { z } from 'zod';
 import { loadPlannerState, applyPlannerActions } from '@/lib/sales/followups/executor';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 
 const BackfillSchema = z.object({
   dryRun: z.boolean().default(true),
@@ -9,6 +10,9 @@ const BackfillSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireRole(SALES_ROLES);
+    if (auth instanceof NextResponse) return auth;
+
     const supabaseUserClient = await createClient();
     const {
       data: { user },

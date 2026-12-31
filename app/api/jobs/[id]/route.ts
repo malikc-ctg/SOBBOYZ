@@ -1,16 +1,18 @@
 import { createServiceClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, requireRole } from '@/lib/api-auth';
+import { canEmployeeViewJob, findEmployeeId, redactJobForEmployee } from '@/lib/employee-access';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    const auth = await requireAuth();
+    if (auth instanceof NextResponse) return auth;
+
     const supabase = await createServiceClient();
-    
-    // Bypass authentication as requested by the user to auto-load admin console
-    const isAdmin = true;
+    const isAdmin = auth.role === 'admin';
 
     const { data, error } = await supabase
       .from('jobs')
@@ -19,6 +21,14 @@ export async function GET(
       .single();
 
     if (error) throw error;
+
+    // Employees may open jobs they are assigned to or have been offered.
+    if (!isAdmin) {
+      const employeeId = await findEmployeeId(supabase, auth);
+      if (!employeeId || !(await canEmployeeViewJob(supabase, employeeId, data))) {
+        return NextResponse.json({ error: 'Forbidden: insufficient permissions' }, { status: 403 });
+      }
+    }
 
     // Fetch photos attached to this job
     const { data: photos } = await supabase
@@ -48,9 +58,7 @@ export async function GET(
       data.assigned_employees = [data.employee];
     }
     
-    // Security check bypassed
-
-    return NextResponse.json(data);
+    return NextResponse.json(isAdmin ? data : redactJobForEmployee(data));
   } catch (err: unknown) {
     console.error(`Error fetching job ${params.id}:`, err);
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });

@@ -5,9 +5,13 @@ import {
   syncJobToQBO,
   testQuickBooksConnection,
 } from '@/lib/quickbooks/sync';
+import { requireRole } from '@/lib/api-auth';
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const body = await request.json().catch(() => ({}));
     const action = body.action || 'test';
 

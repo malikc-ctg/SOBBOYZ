@@ -7,6 +7,9 @@ import React from 'react';
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     // Admin-only action
     // const auth = await requireRole(['admin']);
     // if (auth instanceof NextResponse) return auth;

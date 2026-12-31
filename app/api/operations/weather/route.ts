@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireRole } from '@/lib/api-auth';
 
 interface WeatherCondition {
   label: string;
@@ -51,6 +52,9 @@ function getWeatherCondition(code: number, precipitation: number): WeatherCondit
 
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const { searchParams } = new URL(request.url);
     // Default to Toronto / GTA center coords if not provided
     const lat = searchParams.get('lat') || '43.6532';

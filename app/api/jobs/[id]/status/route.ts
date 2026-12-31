@@ -22,7 +22,7 @@ export async function PATCH(
     const { id } = params;
     const { status: newStatus, ...extraFields } = await request.json();
 
-    // Check if admin: either auth.role is 'admin' (from requireAuth), or check profiles via service client, or admin email
+    // Check if admin: either auth.role is 'admin' (from requireAuth), or check profiles via service client
     let isAdmin = auth.role === 'admin';
     if (!isAdmin && auth.id) {
       const { data: profile } = await supabase
@@ -31,10 +31,6 @@ export async function PATCH(
         .eq('id', auth.id)
         .maybeSingle();
       isAdmin = profile?.role === 'admin';
-    }
-
-    if (!isAdmin && auth.email && (auth.email === 'admin@seaofblue.app' || auth.email.endsWith('@seaofblue.app'))) {
-      isAdmin = true;
     }
 
     // Get current job

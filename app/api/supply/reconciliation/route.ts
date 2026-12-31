@@ -5,9 +5,13 @@ import {
   matchPurchaseItems,
 } from '@/lib/supply-reconciliation';
 import { createServiceClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/api-auth';
 
 export async function GET() {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const supabase = await createServiceClient();
     let purchases: any[] = [];
 
@@ -28,6 +32,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const body = await req.json();
     const { csvContent, vendorHint } = body;
 

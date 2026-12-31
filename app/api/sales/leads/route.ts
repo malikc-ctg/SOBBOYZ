@@ -1,5 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/server';
-import { requireAuth } from '@/lib/api-auth';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { toValidServiceType, resolveCanonicalSector, classifyLeadSector } from '@/lib/sales/sectorUtils';
 import {
@@ -64,7 +64,7 @@ async function fetchAllLeadsPaginated(
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireRole(SALES_ROLES);
     if (auth instanceof NextResponse) return auth;
 
     const supabase = await createServiceClient();
@@ -351,7 +351,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireRole(SALES_ROLES);
     if (auth instanceof NextResponse) return auth;
 
     const supabase = await createServiceClient();
@@ -503,7 +503,7 @@ export async function PATCH(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireRole(SALES_ROLES);
     if (auth instanceof NextResponse) return auth;
 
     const supabase = await createServiceClient();
@@ -750,7 +750,7 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireRole(SALES_ROLES);
     if (auth instanceof NextResponse) return auth;
 
     const supabase = await createServiceClient();

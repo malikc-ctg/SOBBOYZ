@@ -1,6 +1,7 @@
 'use server';
 
 import { createServiceClient } from '@/lib/supabase/server';
+import { exactEmailPattern } from '@/lib/employee-access';
 import React from 'react';
 import { calculateQuote } from '@/lib/pricing/calculator';
 import type { PackageType, Frequency, PropertyType } from '@/lib/pricing/constants';
@@ -210,6 +211,25 @@ export async function getLiveQuote(data: {
 export async function createCustomerAccountAndLinkQuote(data: any) {
   try {
     const supabase = await createServiceClient();
+
+    // This form does not verify the email address, so it must never attach to a
+    // client or employee record that already exists under that address.
+    const email = String(data.email ?? '').trim().toLowerCase().replace(/@gmial\.com$/, '@gmail.com');
+    const pattern = exactEmailPattern(email);
+    if (!pattern) return { success: false, error: 'Please enter a valid email address.' };
+    const [existingCustomer, existingEmployee] = await Promise.all([
+      supabase.from('customers').select('id').ilike('email', pattern).limit(1),
+      supabase.from('employees').select('id').ilike('email', pattern).limit(1),
+    ]);
+    if (existingCustomer.error || existingEmployee.error) {
+      return { success: false, error: 'Failed to set up your account. Please try again.' };
+    }
+    if (existingCustomer.data.length > 0 || existingEmployee.data.length > 0) {
+      return {
+        success: false,
+        error: 'We already have a record for this email. Please log in, or contact us to set up your online access.',
+      };
+    }
 
     // 1. Create the Auth User
     const { data: authUser, error: authError } = await supabase.auth.admin.createUser({

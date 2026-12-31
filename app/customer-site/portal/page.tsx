@@ -24,17 +24,16 @@ export default async function CustomerPortalPage() {
 
   if (!customer) {
     // Check if they have a lead we can pull from
-    const { data: lead } = await supabase
+    const serviceClient = await createServiceClient();
+    const { data: lead } = await serviceClient
       .from('leads')
-      .select('*')
+      .select('customer_name, customer_phone, city')
       .eq('customer_email', user.email)
       .order('created_at', { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
     // Auto-create customer using service client to bypass RLS
-    const serviceClient = await createServiceClient();
-    
     // Ensure profile exists first (trigger might have failed)
     await serviceClient.from('profiles').upsert({
       id: user.id,
@@ -42,7 +41,7 @@ export default async function CustomerPortalPage() {
       full_name: lead?.customer_name || 'Valued Customer',
       phone: lead?.customer_phone || '555-555-5555',
       role: 'customer'
-    });
+    }, { onConflict: 'id', ignoreDuplicates: true }); // never downgrade staff who open the portal
     
     const { data: newCustomer, error } = await serviceClient
       .from('customers')
@@ -79,9 +78,11 @@ export default async function CustomerPortalPage() {
     .in('status', ['lead_received', 'quoted', 'deposit_paid'])
     .order('created_at', { ascending: false });
 
-  const { data: pendingLeads } = await supabase
+  // Leads are staff-only in the database, so read just the fields shown here
+  const leadReader = await createServiceClient();
+  const { data: pendingLeads } = await leadReader
     .from('leads')
-    .select('*')
+    .select('id, status, service_type, preferred_date, quoted_price, created_at')
     .eq('customer_email', customer?.email || user.email)
     .not('status', 'in', '("converted","lost")')
     .order('created_at', { ascending: false });

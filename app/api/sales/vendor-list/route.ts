@@ -1,5 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/server';
-import { requireAuth } from '@/lib/api-auth';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { companyKey } from '@/lib/sales/followups/company';
 import { resolveCanonicalSector, toValidServiceType } from '@/lib/sales/sectorUtils';
@@ -53,7 +53,7 @@ function getSeniorityScore(seniority = '', title = ''): number {
  */
 export async function GET() {
   try {
-    const auth = await requireAuth();
+    const auth = await requireRole(SALES_ROLES);
     if (auth instanceof NextResponse) return auth;
 
     const supabase = await createServiceClient();
@@ -255,7 +255,7 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireRole(SALES_ROLES);
     if (auth instanceof NextResponse) return auth;
 
     const supabase = await createServiceClient();
@@ -563,7 +563,7 @@ export async function POST(request: NextRequest) {
  */
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireRole(SALES_ROLES);
     if (auth instanceof NextResponse) return auth;
 
     const supabase = await createServiceClient();

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
+import { isCronRequest, requireRole, SALES_ROLES } from '@/lib/api-auth';
 import {
   runNoAnswerAutoSender,
   scanRepInboxesAndRemind,
@@ -9,6 +10,12 @@ import {
 
 export async function GET(request: NextRequest) {
   try {
+    // Can send email on behalf of reps: staff session or scheduler secret only
+    if (!request.headers.has('authorization') || !isCronRequest(request)) {
+      const auth = await requireRole(SALES_ROLES);
+      if (auth instanceof NextResponse) return auth;
+    }
+
     const { searchParams } = new URL(request.url);
     const repId = searchParams.get('repId');
     const runCycle = searchParams.get('run') === '1';
@@ -41,6 +48,12 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    // Can send email on behalf of reps: staff session or scheduler secret only
+    if (!request.headers.has('authorization') || !isCronRequest(request)) {
+      const auth = await requireRole(SALES_ROLES);
+      if (auth instanceof NextResponse) return auth;
+    }
+
     const body = await request.json().catch(() => ({}));
     const { action = 'run_all', alertId, forceTaskId, sendDigest } = body;
 

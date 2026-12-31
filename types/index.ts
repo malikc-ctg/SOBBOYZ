@@ -4,7 +4,7 @@
 
 // ---------- Enums / Unions ----------
 
-export type UserRole = 'admin' | 'employee' | 'customer' | 'zone_manager' | 'partner';
+export type UserRole = 'admin' | 'employee' | 'customer' | 'zone_manager' | 'partner' | 'sales';
 
 // Phase 3 additional enums
 export type DisputeCategory = 'missed_items' | 'damage' | 'no_show' | 'billing' | 'other';

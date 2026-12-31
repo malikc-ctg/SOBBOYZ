@@ -1,6 +1,7 @@
 import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/api-auth';
+import { exactEmailPattern } from '@/lib/employee-access';
 
 export async function GET() {
   try {
@@ -31,7 +32,7 @@ export async function GET() {
       let { data: empByEmail } = await serviceClient
         .from('employees')
         .select('id, profile_id')
-        .ilike('email', user.email)
+        .ilike('email', exactEmailPattern(user.email))
         .maybeSingle();
 
       if (!empByEmail && user.email.toLowerCase().endsWith('@gmial.com')) {
@@ -39,7 +40,7 @@ export async function GET() {
         const { data: fixedEmp } = await serviceClient
           .from('employees')
           .select('id, profile_id')
-          .ilike('email', normalized)
+          .ilike('email', exactEmailPattern(normalized))
           .maybeSingle();
         empByEmail = fixedEmp;
       }
@@ -115,7 +116,7 @@ export async function PATCH(request: Request) {
       let { data: empByEmail } = await serviceClient
         .from('employees')
         .select('id, notes')
-        .ilike('email', user.email)
+        .ilike('email', exactEmailPattern(user.email))
         .maybeSingle();
 
       if (!empByEmail && user.email.toLowerCase().endsWith('@gmial.com')) {
@@ -123,7 +124,7 @@ export async function PATCH(request: Request) {
         const { data: fixedEmp } = await serviceClient
           .from('employees')
           .select('id, notes')
-          .ilike('email', normalized)
+          .ilike('email', exactEmailPattern(normalized))
           .maybeSingle();
         empByEmail = fixedEmp;
       }

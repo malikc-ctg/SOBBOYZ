@@ -61,7 +61,7 @@ export interface InboxAlertItem {
 /**
  * Generates Google OAuth 2.0 authorization URL for a Sales Rep.
  */
-export async function getGmailOAuthUrl(repIdentifier: string, redirectUri: string): Promise<string> {
+export async function getGmailOAuthUrl(repIdentifier: string, redirectUri: string, nonce: string): Promise<string> {
   const secrets = await getFollowupSystemSecrets();
   const rep = resolveRepConfig(repIdentifier);
   const statePayload = Buffer.from(
@@ -69,6 +69,7 @@ export async function getGmailOAuthUrl(repIdentifier: string, redirectUri: strin
       rep_id: rep.auth_user_id,
       rep_key: rep.key,
       gmail_address: rep.gmail_address,
+      nonce,
     })
   ).toString('base64url');
 
@@ -88,6 +89,19 @@ export async function getGmailOAuthUrl(repIdentifier: string, redirectUri: strin
   });
 
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+}
+
+/** Cookie that ties a Gmail sign-in to the browser that started it. */
+export const GMAIL_OAUTH_COOKIE = 'gmail_oauth_nonce';
+
+/** True when the returned state carries the nonce stored in this browser. */
+export function isGmailStateValid(stateBase64: string, cookieNonce?: string): boolean {
+  if (!cookieNonce) return false;
+  try {
+    return JSON.parse(Buffer.from(stateBase64, 'base64url').toString('utf8')).nonce === cookieNonce;
+  } catch {
+    return false;
+  }
 }
 
 /**
