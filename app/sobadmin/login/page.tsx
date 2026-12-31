@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, Suspense } from 'react';
+import { safeRedirectPath } from '@/lib/safe-redirect';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -34,7 +35,7 @@ function AdminLoginContent() {
       });
       if (error) throw error;
 
-      const explicitRedirect = searchParams.get('redirect');
+      const explicitRedirect = safeRedirectPath(searchParams.get('redirect'), '');
       if (explicitRedirect && explicitRedirect !== '/sobadmin') {
         window.location.href = explicitRedirect;
         return;

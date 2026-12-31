@@ -5,11 +5,15 @@ import {
   matchPurchaseItems,
   ParsedPurchase,
 } from '@/lib/supply-reconciliation';
+import { requireRole } from '@/lib/api-auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
     const startDate = thirtyDaysAgo.toISOString().split('T')[0];

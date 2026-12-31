@@ -91,6 +91,9 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const supabase = await createServiceClient();
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type'); // 'residential' | 'commercial'

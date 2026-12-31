@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { materializeRecurringJobs } from '@/lib/recurring-runner';
+import { requireRole } from '@/lib/api-auth';
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const body = await request.json().catch(() => ({}));
     const lookaheadDays = Number(body.lookahead_days) || 14;
     const backfillFromStart = Boolean(body.backfill_from_start);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { z } from 'zod';
 import { runEngineForTaskAction } from '@/lib/sales/followups/executor';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 
 const TaskActionSchema = z.object({
   action: z.enum(['open', 'not_sent', 'sent', 'skip', 'done', 'reschedule', 'reassign', 'undo']),
@@ -18,6 +19,9 @@ export async function POST(
   { params }: { params: { taskId: string } }
 ) {
   try {
+    const auth = await requireRole(SALES_ROLES);
+    if (auth instanceof NextResponse) return auth;
+
     const supabaseUserClient = await createClient();
     const {
       data: { user },

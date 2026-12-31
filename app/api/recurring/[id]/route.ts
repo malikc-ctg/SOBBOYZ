@@ -1,12 +1,16 @@
 import { createServiceClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { calculateMonthlyMRR } from '@/lib/recurring-utils';
+import { requireRole } from '@/lib/api-auth';
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const supabase = await createServiceClient();
     const body = await request.json();
 
@@ -61,6 +65,9 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const supabase = await createServiceClient();
     const { error } = await supabase
       .from('recurring_bookings')

@@ -1,6 +1,7 @@
 'use server';
 
 import { createServiceClient } from '@/lib/supabase/server';
+import { exactEmailPattern } from '@/lib/employee-access';
 import React from 'react';
 import { calculateQuote } from '@/lib/pricing/calculator';
 import type { PackageType, Frequency, PropertyType } from '@/lib/pricing/constants';
@@ -211,9 +212,28 @@ export async function createCustomerAccountAndLinkQuote(data: any) {
   try {
     const supabase = await createServiceClient();
 
+    // This form does not verify the email address, so it must never attach to a
+    // client or employee record that already exists under that address.
+    const email = String(data.email ?? '').trim().toLowerCase();
+    const pattern = exactEmailPattern(email);
+    if (!pattern) return { success: false, error: 'Please enter a valid email address.' };
+    const [existingCustomer, existingEmployee] = await Promise.all([
+      supabase.from('customers').select('id').ilike('email', pattern).limit(1),
+      supabase.from('employees').select('id').ilike('email', pattern).limit(1),
+    ]);
+    if (existingCustomer.error || existingEmployee.error) {
+      return { success: false, error: 'Failed to set up your account. Please try again.' };
+    }
+    if (existingCustomer.data.length > 0 || existingEmployee.data.length > 0) {
+      return {
+        success: false,
+        error: 'We already have a record for this email. Please log in, or contact us to set up your online access.',
+      };
+    }
+
     // 1. Create the Auth User
     const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
-      email: data.email,
+      email,
       password: data.password,
       email_confirm: true,
       user_metadata: { role: 'customer', full_name: `${data.firstName} ${data.lastName}`.trim() },
@@ -229,7 +249,7 @@ export async function createCustomerAccountAndLinkQuote(data: any) {
     // 2. Ensure Profile Exists (Manually handle in case trigger fails)
     const { error: profileError } = await supabase.from('profiles').upsert({
       id: authUser.user.id,
-      email: data.email,
+      email,
       full_name: `${data.firstName} ${data.lastName}`.trim(),
       phone: data.phone,
       role: 'customer'
@@ -247,7 +267,7 @@ export async function createCustomerAccountAndLinkQuote(data: any) {
       .upsert({
         profile_id: authUser.user.id,
         full_name: `${data.firstName} ${data.lastName}`.trim(),
-        email: data.email,
+        email,
         phone: data.phone,
         address_line1: data.address,
         city: data.city || '',
@@ -278,7 +298,7 @@ export async function createCustomerAccountAndLinkQuote(data: any) {
       .insert({
         source: 'website_quote_account',
         customer_name: `${data.firstName} ${data.lastName}`.trim(),
-        customer_email: data.email,
+        customer_email: email,
         customer_phone: data.phone,
         city: data.address,
         service_type: service_type,

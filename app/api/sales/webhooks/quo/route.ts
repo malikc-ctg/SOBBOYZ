@@ -34,8 +34,10 @@ function verifyQuoWebhook(request: NextRequest, rawBody: string): { isValid: boo
   const secret = process.env.QUO_WEBHOOK_SECRET || process.env.OPENPHONE_WEBHOOK_SECRET;
 
   if (!secret) {
-    console.warn('[Quo Webhook] QUO_WEBHOOK_SECRET is not configured on server yet. Allowing initial handshake.');
-    return { isValid: true };
+    // Never accept unsigned calls in production: they would write to the CRM.
+    if (process.env.NODE_ENV !== 'production') return { isValid: true };
+    console.error('[Quo Webhook] QUO_WEBHOOK_SECRET is not configured; rejecting webhook.');
+    return { isValid: false, error: 'Webhook secret is not configured' };
   }
 
   // 1. Standard-Webhooks headers (webhook-id, webhook-timestamp, webhook-signature)

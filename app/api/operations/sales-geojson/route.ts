@@ -1,6 +1,6 @@
 import { createServiceClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/api-auth';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 
 const STATUS_COLORS: Record<string, string> = {
   SALE: '#10b981',
@@ -64,7 +64,7 @@ function cleanPlazaName(streetName: string, fallbackName?: string | null): strin
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireRole(SALES_ROLES);
     if (auth instanceof NextResponse) return auth;
 
     const supabase = await createServiceClient();

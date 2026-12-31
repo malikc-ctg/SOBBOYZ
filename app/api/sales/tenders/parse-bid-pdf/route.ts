@@ -1,5 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/server';
-import { requireAuth } from '@/lib/api-auth';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import mammoth from 'mammoth';
 import { callClaudeSonnet, extractJsonFromClaude } from '@/lib/sales/followups/claudeClient';
@@ -53,7 +53,7 @@ interface ParsedBidClaudeOutput {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireRole(SALES_ROLES);
     if (auth instanceof NextResponse) return auth;
 
     const formData = await request.formData();

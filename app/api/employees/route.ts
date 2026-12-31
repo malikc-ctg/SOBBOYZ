@@ -63,6 +63,9 @@ export async function POST(request: NextRequest) {
 
 export async function GET() {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const supabase = await createServiceClient();
     const { data, error } = await supabase
       .from('employees')

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { z } from 'zod';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 
 const schema = z.object({
   // Contact info
@@ -51,6 +52,9 @@ const schema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const auth = await requireRole(SALES_ROLES);
+    if (auth instanceof NextResponse) return auth;
+
     const body = await req.json();
     const data = schema.parse(body);
 

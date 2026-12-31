@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/api-auth';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 import { createServiceClient } from '@/lib/supabase/server';
 
 function toE164(raw: string) {
@@ -29,7 +29,7 @@ function formatDialogue(dialogue: any[]) {
 
 export async function POST(req: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireRole(SALES_ROLES);
     if (auth instanceof NextResponse) return auth;
 
     const apiKey = process.env.OPENPHONE_API_KEY || process.env.QUO_API_KEY;

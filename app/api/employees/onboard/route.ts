@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createServiceClient } from '@/lib/supabase/server';
+import { createClient, createServiceClient } from '@/lib/supabase/server';
 
 export async function POST(request: Request) {
   try {
@@ -43,8 +43,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'This invite has already been accepted or is no longer valid.' }, { status: 400 });
     }
 
-    // 2. Create or update Auth User
+    // 2. Create the Auth User
     let authUserId: string;
+    let linkedExistingAccount = false;
     const { data: authData, error: authError } = await supabase.auth.admin.createUser({
       email: employee.email,
       password: password,
@@ -56,29 +57,43 @@ export async function POST(request: Request) {
     });
 
     if (authError) {
-      // If user already exists in auth, find and update them
-      const { data: { users } } = await supabase.auth.admin.listUsers();
-      const existingAuth = users.find(u => u.email?.toLowerCase() === employee.email.toLowerCase());
-      if (existingAuth) {
-        authUserId = existingAuth.id;
-        await supabase.auth.admin.updateUserById(authUserId, {
-          password: password,
-          user_metadata: { full_name: fullName, phone: phone }
-        });
-      } else {
+      if (authError.code !== 'email_exists' && !/already.*registered/i.test(authError.message)) {
         throw new Error(`Failed to create account: ${authError.message}`);
       }
+      // An invite link must never reset the password of an existing account.
+      // Its owner proves who they are by being signed in to it.
+      const sessionClient = await createClient();
+      const { data: { user: sessionUser } } = await sessionClient.auth.getUser();
+      if (!sessionUser || sessionUser.email?.toLowerCase() !== employee.email.toLowerCase()) {
+        return NextResponse.json(
+          { error: 'An account with this email already exists. Log in to it first, then open your invite link again.' },
+          { status: 409 }
+        );
+      }
+      authUserId = sessionUser.id;
+      linkedExistingAccount = true;
     } else {
       authUserId = authData.user.id;
     }
 
-    // 3. Ensure Profile Exists
+    // 3. Ensure Profile Exists, without downgrading staff such as admins
+    const { data: existingProfile, error: roleError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', authUserId)
+      .maybeSingle();
+    if (roleError) {
+      throw new Error(`Failed to read profile: ${roleError.message}`);
+    }
+    const role =
+      existingProfile && existingProfile.role !== 'customer' ? existingProfile.role : 'employee';
+
     const { error: profileError } = await supabase
       .from('profiles')
       .upsert({ 
         id: authUserId, 
         email: employee.email,
-        role: 'employee', 
+        role, 
         full_name: fullName, 
         phone: phone 
       }, { onConflict: 'id' });
@@ -131,7 +146,7 @@ export async function POST(request: Request) {
       await supabase.from('contractor_zones').insert(zoneInserts);
     }
 
-    return NextResponse.json({ success: true, email: employee.email });
+    return NextResponse.json({ success: true, email: employee.email, linkedExistingAccount });
 
   } catch (err: any) {
     console.error('Onboard error:', err);

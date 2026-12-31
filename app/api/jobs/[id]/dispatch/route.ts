@@ -13,6 +13,9 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const supabase = await createServiceClient();
     const { id } = params;
 
@@ -41,6 +44,9 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const supabase = await createServiceClient();
     const { id } = params;
     const body = await request.json();

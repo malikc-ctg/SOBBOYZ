@@ -233,13 +233,16 @@ export default function OnboardingPage() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to complete onboarding');
 
-        // Automatically log them in now that the account exists
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: data.email,
-          password: password
-        });
+        // Automatically log them in now that the account exists. Someone who
+        // already had a login is signed in and keeps their current password.
+        if (!data.linkedExistingAccount) {
+          const { error: signInError } = await supabase.auth.signInWithPassword({
+            email: data.email,
+            password: password
+          });
 
-        if (signInError) throw signInError;
+          if (signInError) throw signInError;
+        }
 
       } else {
         // OLD FLOW (Backwards compatibility)

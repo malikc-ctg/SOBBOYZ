@@ -1,6 +1,7 @@
 import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/api-auth';
+import { exactEmailPattern } from '@/lib/employee-access';
 
 export async function GET() {
   try {
@@ -28,21 +29,12 @@ export async function GET() {
 
     // 2. If not found by profile_id, check if an employee record exists with this email (e.g. invited employee) and link it
     if (!employee && user.email) {
-      let { data: empByEmail } = await serviceClient
+      const { data: empByEmail } = await serviceClient
         .from('employees')
         .select('id, profile_id')
-        .ilike('email', user.email)
+        .is('profile_id', null)
+        .ilike('email', exactEmailPattern(user.email))
         .maybeSingle();
-
-      if (!empByEmail && user.email.toLowerCase().endsWith('@gmial.com')) {
-        const normalized = user.email.toLowerCase().replace(/@gmial\.com$/, '@gmail.com');
-        const { data: fixedEmp } = await serviceClient
-          .from('employees')
-          .select('id, profile_id')
-          .ilike('email', normalized)
-          .maybeSingle();
-        empByEmail = fixedEmp;
-      }
 
       if (empByEmail) {
         // Link profile_id to this employee
@@ -112,21 +104,12 @@ export async function PATCH(request: Request) {
     let currentEmployee = initialEmp;
 
     if (!currentEmployee && user.email) {
-      let { data: empByEmail } = await serviceClient
+      const { data: empByEmail } = await serviceClient
         .from('employees')
         .select('id, notes')
-        .ilike('email', user.email)
+        .is('profile_id', null)
+        .ilike('email', exactEmailPattern(user.email))
         .maybeSingle();
-
-      if (!empByEmail && user.email.toLowerCase().endsWith('@gmial.com')) {
-        const normalized = user.email.toLowerCase().replace(/@gmial\.com$/, '@gmail.com');
-        const { data: fixedEmp } = await serviceClient
-          .from('employees')
-          .select('id, notes')
-          .ilike('email', normalized)
-          .maybeSingle();
-        empByEmail = fixedEmp;
-      }
 
       if (empByEmail) {
         currentEmployee = empByEmail;

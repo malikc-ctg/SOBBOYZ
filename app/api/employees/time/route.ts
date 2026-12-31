@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
+import { exactEmailPattern } from '@/lib/employee-access';
 
 export async function GET(request: Request) {
   try {
@@ -20,7 +21,8 @@ export async function GET(request: Request) {
       const { data: empByEmail } = await serviceClient
         .from('employees')
         .select('id, profile_id')
-        .ilike('email', user.email)
+        .is('profile_id', null)
+        .ilike('email', exactEmailPattern(user.email))
         .maybeSingle();
       if (empByEmail) {
         await serviceClient
@@ -94,7 +96,8 @@ export async function POST(request: Request) {
       const { data: empByEmail } = await serviceClient
         .from('employees')
         .select('id, profile_id')
-        .ilike('email', user.email)
+        .is('profile_id', null)
+        .ilike('email', exactEmailPattern(user.email))
         .maybeSingle();
       if (empByEmail) {
         await serviceClient

@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { materializeRecurringJobs } from '@/lib/recurring-runner';
+import { isCronRequest } from '@/lib/api-auth';
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-
-  // Allow call if CRON_SECRET matches, or in development if not configured
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

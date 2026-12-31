@@ -60,11 +60,28 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   // Apply a referral code for a new customer
   try {
+    const auth = await requireAuth();
+    if (auth instanceof NextResponse) return auth;
+
     const body = await request.json();
     const { code, customer_id } = body;
 
     if (!code || !customer_id) {
       return NextResponse.json({ error: 'code and customer_id required' }, { status: 400 });
+    }
+
+    // Customers may only apply a code to their own account
+    if (auth.role !== 'admin') {
+      const supabase = await createServiceClient();
+      const { data: own } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('id', customer_id)
+        .eq('profile_id', auth.id)
+        .maybeSingle();
+      if (!own) {
+        return NextResponse.json({ error: 'Unauthorized access to referral data' }, { status: 403 });
+      }
     }
 
     const result = await applyReferralCode(code, customer_id);

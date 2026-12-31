@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { updateEquipmentCustody } from '@/lib/equipment-management';
+import { requireRole } from '@/lib/api-auth';
 
 export async function POST(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const body = await req.json();
     const { action, contractorId, condition, notes } = body;
 

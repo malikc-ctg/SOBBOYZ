@@ -1,5 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/server';
-import { requireAuth } from '@/lib/api-auth';
+import { requireRole, SALES_ROLES } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { nextLeadStatus } from '@/lib/sales/followups/leadStatus';
 import { parseTorontoLocal, TORONTO_TZ } from '@/lib/sales/followups/tz';
@@ -47,7 +47,7 @@ function cleanRepName(name: string | null | undefined): string {
  */
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireRole(SALES_ROLES);
     if (auth instanceof NextResponse) return auth;
 
     const supabase = await createServiceClient();
@@ -158,7 +158,7 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireRole(SALES_ROLES);
     if (auth instanceof NextResponse) return auth;
 
     const supabase = await createServiceClient();

@@ -4,6 +4,9 @@ import { requireRole } from '@/lib/api-auth';
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const { id } = params;
     const body = await request.json();
     const supabase = await createServiceClient();
@@ -81,6 +84,9 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
   try {
+    const auth = await requireRole(['admin']);
+    if (auth instanceof NextResponse) return auth;
+
     const { id } = params;
     const supabase = await createServiceClient();
 

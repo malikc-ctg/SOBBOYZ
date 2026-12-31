@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { processAbandonedBookings } from '@/lib/marketing-automation';
+import { isCronRequest } from '@/lib/api-auth';
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
