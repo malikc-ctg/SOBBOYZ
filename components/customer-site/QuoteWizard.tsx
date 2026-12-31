@@ -31,6 +31,7 @@ import {
   type Timing,
 } from '@/lib/quote/types';
 import { logAnswer, logStepView, newQuoteSessionId } from '@/components/customer-site/quote-events';
+import { trackEvent, trackLead } from '@/lib/analytics/gtag';
 
 /* ============ PATHS AND STEPS ============ */
 
@@ -380,6 +381,7 @@ export function QuoteWizard({
     } finally {
       setSubmitting(false);
     }
+    trackLead('quote_wizard', 'residential');
     setStepKey('result');
   };
 
@@ -393,6 +395,7 @@ export function QuoteWizard({
     } finally {
       setSubmitting(false);
       setConfirmed(true);
+      trackEvent('booking_requested', { lead_path: 'residential' });
     }
   };
 
@@ -474,6 +477,7 @@ export function QuoteWizard({
     } catch {
       // show confirmation anyway
     }
+    trackLead('quote_wizard', path);
     setSubmitting(false);
     setStepKey('b2b_done');
   };

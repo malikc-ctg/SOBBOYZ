@@ -8,6 +8,7 @@ import localFont from 'next/font/local';
 import { LenisProvider } from '@/lib/motion/LenisProvider';
 import AuthInterceptor from '@/components/shared/AuthInterceptor';
 import MetricoolScript from '@/components/shared/MetricoolScript';
+import GoogleAnalytics from '@/components/shared/GoogleAnalytics';
 import { AppearanceProvider } from '@/lib/theme/AppearanceProvider';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -80,6 +81,7 @@ export default function RootLayout({
           <Toaster position="top-right" richColors />
         </AppearanceProvider>
         <MetricoolScript />
+        <GoogleAnalytics />
       </body>
     </html>
   );

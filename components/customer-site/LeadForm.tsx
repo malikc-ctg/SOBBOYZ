@@ -5,6 +5,7 @@ import { ENABLE_BID_UPLOAD } from '@/content/flags';
 import { wizardCopy } from '@/content/quote-paths';
 import { vendorInfo } from '@/content/site';
 import { savePublicLead } from '@/app/customer-site/lead-actions';
+import { trackLead } from '@/lib/analytics/gtag';
 
 type FormMode = 'construction' | 'pm' | 'business' | 'vendor_docs';
 
@@ -131,6 +132,7 @@ export function LeadForm({
     } catch {
       // proceed to confirmation
     }
+    trackLead('lead_form', mode);
     setSubmitting(false);
     setConfirmed(true);
   };
