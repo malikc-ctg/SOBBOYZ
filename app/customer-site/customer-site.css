@@ -849,7 +849,7 @@ section.cs-block { padding: 88px 0; }
 .ft .ft-inline a:hover { text-decoration: none; border-bottom-color: var(--cream); }
 .ft-info { display: grid; gap: 24px; align-content: start; }
 .ft .ft-legal { margin-top: 18px; font-size: 13px; }
-.ft .ft-legal a { display: block; width: fit-content; margin-top: 4px; font-size: 12px; opacity: 0.8; }
+.ft .ft-legal a { display: block; width: fit-content; margin-top: 4px; font-size: 12px; opacity: 0.92; }
 
 /* Dithered skyline (FooterArt.tsx). The picture starts behind the link columns
    and fades in, so its height is the space below them plus that overlap. */

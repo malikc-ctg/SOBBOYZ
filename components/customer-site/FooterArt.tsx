@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 
 /**
  * Footer artwork: Toronto from the harbour, dithered to the brand colours and
- * shown on a CRT. The scene is still. Only the logo wave and the CRT refresh
- * band move. Decorative, so it is hidden from assistive technology.
+ * shown on a CRT, with a limewash finish. The scene is still. Only the logo wave
+ * moves. Decorative, so it is hidden from assistive technology.
  *
  * /footer-city.png is a render of the real downtown buildings (footprints and heights
  * from Overture Maps and OpenStreetMap), seen from the harbour. See city() below.
@@ -59,7 +59,7 @@ uniform float D,T,S,TX,WL,FD;
 uniform vec4 WV;
 uniform vec3 M,MN;
 const float CELL=2.;   // one dither dot, in CSS px
-const float T0=14.3;   // the scene is frozen at this moment; only the wave and the band use T
+const float T0=14.3;   // the scene is frozen at this moment; only the wave uses T
 // Hash and value noise.
 float h1(float n) {
   return fract(sin(n*91.345)*47453.5);
@@ -149,20 +149,29 @@ float scene(vec2 p) {
   }
   return t;
 }
+// Limewash: crossed, uneven brush strokes over soft clouding. 0 is no change.
+float lime(vec2 p){
+  p*=R.x<700.?1.7:1.;
+  p+=22.*(vec2(vn(p/70.),vn(p/70.+9.))-.5);
+  vec2 a=mat2(.82,.57,-.57,.82)*p,b=mat2(.77,-.64,.64,.77)*p;
+  float s=fbm(a/vec2(150.,20.))+fbm(b/vec2(130.,17.)+31.);
+  return clamp((s*.5-.5)*1.5+(fbm(p/170.+5.)-.5)*1.5,-.5,.5);
+}
 // Pass 0: the still scene, one texel per dither dot. Runs only when the size changes.
 #ifdef P0
 void main() {
   vec2 c=floor(gl_FragCoord.xy)-32.,q=(c+.5)*CELL;
-  o=vec4(dith(scene(q)*smoothstep(0.,FD,q.y),c),1);
+  float l=lime(q),f=smoothstep(0.,FD,q.y);
+  o=vec4(dith((scene(q)+l*.17)*f,c),.5+l*f);
 }
 #else
 // Pass 1: wave and CRT glass, every frame.
 // The logo wave: exact outline, a slow swell, and a bend around the cursor.
-bool wave(vec2 c,out vec3 col) {
+bool wave(vec2 c,float l,out vec3 col) {
   vec2 q=(c+.5)*CELL;
   vec2 v=q-M.xy;
-  float mr=WV.w*.62,mf=M.z*exp(-dot(v,v)/(mr*mr)),an=mf*.42;
-  q=M.xy+mat2(cos(an),-sin(an),sin(an),cos(an))*v*(1.-mf*.26);
+  float mr=WV.w*.62,mf=M.z*exp(-dot(v,v)/(mr*mr)),an=mf*.13;
+  q=M.xy+mat2(cos(an),-sin(an),sin(an),cos(an))*v*(1.-mf*.09);
   float x=(q.x-WV.x)/WV.z;
   if(q.y>WV.y+WV.w*.3)return false;
   x=clamp(x,0.,1.);
@@ -173,15 +182,18 @@ bool wave(vec2 c,out vec3 col) {
   float t=.5+.42*exp(-e/2.6)+.22*exp(-e/(WV.w*.045))*(.75+.25*sin(q.x*.03-T*1.5));
   float fl=sin(e*.21+sin(q.x*.011-T*.45)*2.2-T*.8);
   t+=.055*smoothstep(.78,1.,fl)*smoothstep(.02,.2,dp);
-  col=dith(t,c);
+  col=dith(t+l*(l>0.?.20:.11),c);
   return true;
 }
 // Wave in front, stored scene behind.
-vec3 shade(vec2 p) {
+vec3 shade(vec2 p){
   vec2 c=floor(p/CELL);
+  vec4 s=texelFetch(B,clamp(ivec2(c)+32,ivec2(0),textureSize(B,0)-1),0);
+  float l=s.a-.5;
   vec3 w;
-  if(wave(c,w))return w;
-  return texelFetch(B,clamp(ivec2(c)+32,ivec2(0),textureSize(B,0)-1),0).rgb;
+  if(!wave(c,l,w))w=s.rgb;
+  // A thin chalky film where the wash is thick, a slightly deeper tone where it is thin.
+  return mix(w,vec3(.79,.85,.91),max(l,0.)*.30)*(1.+min(l,0.)*.30);
 }
 void main() {
   vec2 p=vec2(gl_FragCoord.x,R.y*D-gl_FragCoord.y)/D;
@@ -200,11 +212,6 @@ void main() {
     float k=mod(floor(gl_FragCoord.x),3.);
     col*=mix(vec3(1),vec3(k<.5?1.12:.94,k>.5&&k<1.5?1.10:.95,k>1.5?1.14:.94),fade*.8);
   }
-  // refresh band: a soft light that rolls down the glass, sharp leading edge and long tail
-  float span=R.y+260.,by=mod(T*52.,span)-40.,d=by-p0.y;
-  float hb=d>0.?exp(-d/85.):exp(-d*d/90.);
-  col*=1.+.30*hb*fade;
-  col+=vec3(.030,.045,.065)*hb*fade;
   o=vec4(mix(bg,col,smoothstep(0.,FD*.5,p0.y)),1);
 }
 #endif`;
@@ -333,9 +340,8 @@ function startArt(canvas: HTMLCanvasElement, footer: HTMLElement, city: HTMLImag
   const draw = () => {
     if (!height) return;
     if (reduced.matches) cursor.target = 0;
-    cursor.pull = reduced.matches ? 0 : cursor.pull + (cursor.target - cursor.pull) * 0.09;
-    // Reduced motion: one frame, with the refresh band parked below the picture.
-    values.T = [reduced.matches ? (height + 255) / 52 : time];
+    cursor.pull = reduced.matches ? 0 : cursor.pull + (cursor.target - cursor.pull) * 0.05;
+    values.T = [time];
     values.M = [cursor.x, cursor.y, cursor.pull];
     drawPass(1);
   };
