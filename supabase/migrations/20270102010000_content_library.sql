@@ -123,16 +123,65 @@ insert into public.content_sync (id) values (true) on conflict do nothing;
 
 -- ---------------------------------------------------------------- rules
 
+-- Why the footage of a post may not be used, or null when it may. The chosen clips
+-- say where the footage comes from; without any, the posted files do.
+create or replace function public.footage_refusal(post public.content_posts)
+returns text
+language sql
+stable
+set search_path = ''
+as $$
+  select coalesce(
+    (
+      select 'No client permission for ' || string_agg(distinct j.job_number, ', ')
+      from public.media_assets a
+      join public.jobs j on j.id = a.job_id
+      left join public.job_media_consent c on c.job_id = a.job_id
+      where a.id = any (post.media_ids || post.source_ids || post.cover_asset_id)
+        and not coalesce(c.allowed, false)
+    ),
+    (
+      select 'Some footage is not linked to a job'
+      where not post.no_client_footage and exists (
+        select 1 from public.media_assets a
+        where a.job_id is null
+          and a.id = any (
+            case when cardinality(post.source_ids) > 0 then post.source_ids else post.media_ids end
+            || post.cover_asset_id
+          )
+      )
+    )
+  );
+$$;
+
+-- Posts that would still go out although their footage may not be used any more.
+create or replace function public.posts_to_stop()
+returns table (id uuid, reason text)
+language sql
+stable
+set search_path = ''
+as $$
+  select p.id, r.reason
+  from public.content_posts p
+  cross join lateral (select public.footage_refusal(p) as reason) r
+  where p.origin = 'app' and p.status = 'scheduled' and p.zernio_post_id is not null and r.reason is not null;
+$$;
+
 create or replace function public.guard_content_post()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 declare
+  edited boolean;
+  approving boolean;
   footage uuid[];
-  blocked text;
+  refusal text;
 begin
   new.updated_at := now();
+  if tg_op = 'UPDATE' and new.origin is distinct from old.origin then
+    raise exception 'A post keeps its origin';
+  end if;
   if new.origin <> 'app' then
     return new;
   end if;
@@ -144,14 +193,21 @@ begin
     return new;
   end if;
 
-  -- What was approved is what goes out.
-  if (old.status = 'sending' or old.zernio_post_id is not null)
-    and row(new.title, new.caption, new.platforms, new.media_ids, new.source_ids,
-            new.cover_asset_id, new.cover_ms, new.no_client_footage)
-      is distinct from
-        row(old.title, old.caption, old.platforms, old.media_ids, old.source_ids,
-            old.cover_asset_id, old.cover_ms, old.no_client_footage) then
-    raise exception 'Take the post back before changing it';
+  -- What was approved is what goes out, and an edit needs a new approval.
+  edited := row(new.title, new.caption, new.platforms, new.media_ids, new.source_ids,
+                new.cover_asset_id, new.cover_ms, new.no_client_footage)
+    is distinct from
+            row(old.title, old.caption, old.platforms, old.media_ids, old.source_ids,
+                old.cover_asset_id, old.cover_ms, old.no_client_footage);
+  if old.status = 'sending' or old.zernio_post_id is not null then
+    if edited then
+      raise exception 'Take the post back before changing it';
+    end if;
+  elsif edited or new.scheduled_for is distinct from old.scheduled_for then
+    new.approved_by := null;
+    new.approved_at := null;
+    new.send_key := null;
+    new.send_payload := null;
   end if;
 
   if new.status in ('scheduled', 'publishing', 'published', 'partial')
@@ -159,14 +215,17 @@ begin
     raise exception 'This post was never approved';
   end if;
 
-  -- Checked when an approval starts the sending, and again each time the sending resumes.
-  if new.status = 'sending' and (
-    old.status <> 'sending' or new.sending_started_at is distinct from old.sending_started_at
+  approving := new.status = 'sending' and old.status <> 'sending';
+  if approving and (
+    new.approved_at is null or new.send_key is null or new.send_key is not distinct from old.send_key
+    or not exists (select 1 from public.profiles p where p.id = new.approved_by and p.role = 'admin')
   ) then
-    if new.approved_by is null or new.approved_at is null or new.send_key is null then
-      raise exception 'This post is not approved';
-    end if;
+    raise exception 'This post is not approved';
+  end if;
 
+  -- Checked when an approval starts the sending, and again whenever the sending resumes or is repeated.
+  if approving
+    or (new.sending_started_at is not null and new.sending_started_at is distinct from old.sending_started_at) then
     -- Locked, so a file cannot be deleted or a permission withdrawn halfway through.
     footage := new.media_ids || new.source_ids || new.cover_asset_id;
     perform 1 from public.media_assets a where a.id = any (footage) for share;
@@ -174,33 +233,18 @@ begin
       where c.job_id in (select a.job_id from public.media_assets a where a.id = any (footage))
       for share;
 
-    if cardinality(new.media_ids) = 0 or exists (
+    -- Once Zernio has the post, it has the files too.
+    if old.zernio_post_id is null and (cardinality(new.media_ids) = 0 or exists (
       select 1 from unnest(new.media_ids || new.cover_asset_id) as needed(id)
       left join public.media_assets a on a.id = needed.id
       where needed.id is not null and a.status is distinct from 'ready'
-    ) then
+    )) then
       raise exception 'A file of this post is missing';
     end if;
 
-    select string_agg(distinct j.job_number, ', ') into blocked
-    from public.media_assets a
-    join public.jobs j on j.id = a.job_id
-    left join public.job_media_consent c on c.job_id = a.job_id
-    where a.id = any (footage) and not coalesce(c.allowed, false);
-    if blocked is not null then
-      raise exception 'No client permission for %', blocked;
-    end if;
-
-    -- The chosen clips say where the footage comes from; without any, the posted files do.
-    if not new.no_client_footage and exists (
-      select 1 from public.media_assets a
-      where a.job_id is null
-        and a.id = any (
-          case when cardinality(new.source_ids) > 0 then new.source_ids else new.media_ids end
-          || new.cover_asset_id
-        )
-    ) then
-      raise exception 'Some footage is not linked to a job';
+    refusal := public.footage_refusal(new);
+    if refusal is not null then
+      raise exception '%', refusal;
     end if;
   end if;
 
@@ -320,3 +364,6 @@ revoke all on public.job_media_consent, public.content_posts, public.content_pos
   from anon, authenticated;
 grant all on public.job_media_consent, public.content_posts, public.content_post_targets, public.content_sync
   to service_role;
+revoke execute on function public.footage_refusal(public.content_posts), public.posts_to_stop()
+  from public, anon, authenticated;
+grant execute on function public.footage_refusal(public.content_posts), public.posts_to_stop() to service_role;

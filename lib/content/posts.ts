@@ -17,7 +17,6 @@ import {
   describeForZernio,
   findProblems,
   isEditable,
-  jobsWithoutPermission,
   platformName,
   type ContentPost,
   type PostContent,
@@ -25,6 +24,7 @@ import {
   type PostStatus,
 } from './post-rules';
 import { openObject } from './r2';
+import { nameOfPost } from './status';
 import {
   ZernioError,
   createPost,
@@ -59,6 +59,8 @@ interface Outgoing extends PostContent {
 
 const LATE_MS = 60 * 60_000;
 const ABANDONED_MS = 10 * 60_000;
+/** Zernio does not say what a second retry does while the first is starting, so it gets time to start. */
+const RETRY_PAUSE_MS = 2 * 60_000;
 const CHANGED = 'Someone else changed this post. Reload the page to see their version.';
 
 export async function findPost(service: SupabaseClient, id: string): Promise<ContentPost> {
@@ -320,6 +322,8 @@ async function deliver(service: SupabaseClient, post: Outgoing): Promise<void> {
       .eq('status', 'sending');
     if (unsaved) throw unsaved;
   }
+  // A permission withdrawn while the files were on their way has not stopped this post yet.
+  await stopRefused(service).catch((problem) => console.error('The next sync stops a post', problem));
 }
 
 /**
@@ -502,13 +506,18 @@ async function clearTargets(service: SupabaseClient, postId: string): Promise<vo
 const leadMinutes = (post: Pick<PostContent, 'platforms'>) =>
   post.platforms.some(({ platform }) => platform === 'youtube') ? 20 : 2;
 
-/** Removes the post from Zernio and turns it back into a draft, which needs a new approval. */
-export async function takeBack(service: SupabaseClient, post: ContentPost): Promise<void> {
+/**
+ * Removes the post from Zernio. It becomes a draft again and needs a new approval;
+ * with a `reason`, it counts as failed, so that someone hears about it.
+ */
+export async function takeBack(service: SupabaseClient, post: ContentPost, reason?: string): Promise<void> {
   if (post.origin !== 'app' || !post.zernio_post_id || !['scheduled', 'failed', 'cancelled'].includes(post.status)) {
     throw new ContentError('Only a post that has not gone out can be taken back', 409);
   }
   const lead = leadMinutes(post);
-  if (post.status === 'scheduled' && Date.parse(post.scheduled_for ?? '') - Date.now() < lead * 60_000) {
+  // Without a time, it goes out right now.
+  const due = Date.parse(post.scheduled_for ?? '') || 0;
+  if (post.status === 'scheduled' && due - Date.now() < lead * 60_000) {
     throw new ContentError(`It is less than ${lead} minutes from going out, too late to take it back.`, 409);
   }
   try {
@@ -520,7 +529,7 @@ export async function takeBack(service: SupabaseClient, post: ContentPost): Prom
   const { error } = await service
     .from('content_posts')
     .update({
-      status: 'draft',
+      status: reason ? 'failed' : 'draft',
       version: post.version + 1,
       zernio_post_id: null,
       send_key: null,
@@ -528,7 +537,7 @@ export async function takeBack(service: SupabaseClient, post: ContentPost): Prom
       approved_by: null,
       approved_at: null,
       sending_started_at: null,
-      last_error: null,
+      last_error: reason ?? null,
     })
     .eq('id', post.id)
     .eq('version', post.version)
@@ -538,19 +547,43 @@ export async function takeBack(service: SupabaseClient, post: ContentPost): Prom
   await clearTargets(service, post.id);
 }
 
+/**
+ * Takes back scheduled posts whose footage may not be used any more. Withdrawing a
+ * permission does this at once. What it could not reach is stopped here: Zernio was
+ * down, the server stopped halfway, or the post was just being sent.
+ */
+export async function stopRefused(service: SupabaseClient): Promise<void> {
+  const { data, error } = await service.rpc('posts_to_stop');
+  if (error) throw error;
+  const failures: string[] = [];
+  for (const { id, reason } of (data ?? []) as { id: string; reason: string }[]) {
+    const post = await findPost(service, id);
+    await takeBack(service, post, reason).catch((problem: Error) =>
+      failures.push(`${reason}, but "${nameOfPost(post)}" could not be taken back: ${problem.message}`)
+    );
+  }
+  if (failures.length) throw new Error(failures.join(' '));
+}
+
 /** Tries again: the platforms that failed, or a sending that was cut off. */
 export async function tryAgain(service: SupabaseClient, post: ContentPost): Promise<void> {
   if (post.status === 'sending') return resumeSending(service, post.id);
   if (!post.zernio_post_id || !['failed', 'partial'].includes(post.status)) {
     throw new ContentError('Nothing failed on this post', 409);
   }
-  const files = await filesById(service, [...post.media_ids, ...post.source_ids, post.cover_asset_id]);
-  const refused = jobsWithoutPermission(post, files);
-  if (refused.length) {
-    throw new ContentError(`No client permission for ${refused.map((job) => job.number).join(', ')}.`);
-  }
-  await retryPost(post.zernio_post_id);
-  const { error } = await service.from('content_posts').update({ failure_alerted_at: null }).eq('id', post.id);
+  // Claims the retry, and has the database check the footage again.
+  const { data, error } = await service
+    .from('content_posts')
+    // Another failure after this is news again.
+    .update({ sending_started_at: new Date().toISOString(), failure_alerted_at: null })
+    .eq('id', post.id)
+    .eq('zernio_post_id', post.zernio_post_id)
+    .in('status', ['failed', 'partial'])
+    .or(`sending_started_at.is.null,sending_started_at.lt.${new Date(Date.now() - RETRY_PAUSE_MS).toISOString()}`)
+    .select('id')
+    .maybeSingle();
   if (error) throw error;
+  if (!data) throw new ContentError('This post was sent a moment ago. Look again in two minutes.', 409);
+  await retryPost(post.zernio_post_id);
   await refreshPost(service, post.zernio_post_id);
 }

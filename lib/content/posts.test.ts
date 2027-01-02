@@ -11,102 +11,42 @@ import { POST as createPost } from '@/app/api/content/posts/route';
 import { DELETE as deletePost, GET as readPost, PATCH as savePost } from '@/app/api/content/posts/[id]/route';
 import { POST as act } from '@/app/api/content/posts/[id]/actions/route';
 import { DELETE as deleteFile, PATCH as changeFile } from '@/app/api/content/assets/[id]/route';
-import { PUT as setConsent } from '@/app/api/content/jobs/[id]/consent/route';
 import { POST as webhook } from '@/app/api/webhooks/zernio/route';
 import { GET as cron } from '@/app/api/cron/content-sync/route';
-import type { PostContent } from './post-rules';
-import { approvePost, refreshPost, resumeSending } from './posts';
+import { approvePost, findPost, refreshPost, resumeSending, tryAgain } from './posts';
 import { alertFailures } from './sync';
 import { connectWebhook } from './zernio';
-import { FakeZernio } from './testing/fake-zernio';
-import { JOBS, PEOPLE, call, resetScene, signIn, testDatabase } from './testing/server';
-import { objects, resetStorage } from './testing/storage';
+import {
+  addFile,
+  allow,
+  approve,
+  cronRun,
+  doIt,
+  draft,
+  everywhere,
+  goOut,
+  inHours,
+  receive,
+  remotePost,
+  resetAll,
+  sql,
+  startZernio,
+  stored,
+  zernio,
+} from './testing/scene';
+import { JOBS, PEOPLE, call, signIn, testDatabase } from './testing/server';
+import { objects } from './testing/storage';
 
-const zernio = new FakeZernio();
-const sql: Awaited<ReturnType<typeof testDatabase>>['sql'] = async (...args) => (await testDatabase()).sql(...args);
-
-beforeAll(async () => {
-  process.env.ZERNIO_API_URL = await zernio.start();
-  process.env.ZERNIO_API_KEY = 'test-key';
-  process.env.CRON_SECRET = 'cron-secret';
-});
+beforeAll(startZernio);
 afterAll(() => zernio.stop());
 beforeEach(async () => {
-  await resetScene();
-  resetStorage();
-  zernio.reset();
+  await resetAll();
   sendEmail.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
-
-interface FileOptions {
-  job?: string | null;
-  kind?: 'video' | 'image';
-  type?: string;
-  seconds?: number | null;
-}
-
-/** A finished upload. Returns its id. */
-async function addFile({ job = null, kind = 'video', type, seconds = 20 }: FileOptions = {}): Promise<string> {
-  const bytes = Buffer.from(`file ${Math.random()}`);
-  const key = `originals/${Math.random()}`;
-  objects.set(key, bytes);
-  const [row] = await sql(
-    `insert into media_assets (object_key, original_filename, content_type, kind, size_bytes, fingerprint, status,
-       upload_id, part_size, job_id, duration_ms, width, height, stage)
-     values ($1, $2, $3, $4, $5, $6, 'ready', 'u', 5242880, $7, $8, 1080, 1920, 'final') returning id`,
-    [
-      key,
-      kind === 'video' ? 'cut.mp4' : 'photo.jpg',
-      type ?? (kind === 'video' ? 'video/mp4' : 'image/jpeg'),
-      kind,
-      bytes.length,
-      'a'.repeat(64),
-      job,
-      kind === 'video' && seconds ? seconds * 1000 : null,
-    ]
-  );
-  return row.id;
-}
-
-const instagram = { platform: 'instagram' as const, accountId: 'acc-instagram', caption: null };
-const everywhere: PostContent['platforms'] = [
-  instagram,
-  { platform: 'facebook', accountId: 'acc-facebook', caption: null },
-  {
-    platform: 'tiktok',
-    accountId: 'acc-tiktok',
-    caption: 'Short one',
-    tiktok: { comments: true, duets: false, stitches: true, ownBrand: true },
-  },
-  { platform: 'youtube', accountId: 'acc-youtube', caption: null },
-];
-
-async function draft(change: Partial<PostContent> = {}) {
-  const content: PostContent = {
-    title: 'Oven rescue',
-    caption: 'Before and after',
-    platforms: [instagram],
-    media_ids: change.media_ids ?? [await addFile({ job: JOBS.allowed })],
-    source_ids: [],
-    cover_asset_id: null,
-    cover_ms: null,
-    no_client_footage: false,
-    scheduled_for: inHours(48),
-    ...change,
-  };
-  const { post, ...rest } = await call(createPost, { body: content });
-  if (!post) throw new Error(JSON.stringify(rest));
-  return { id: post.id as string, version: post.version as number, content };
-}
-
-const approve = (post: { id: string; version: number }, extra = {}) =>
-  call(act, { id: post.id, body: { action: 'approve', version: post.version, confirmedTikTok: true, ...extra } });
-const doIt = (id: string, action: string) => call(act, { id, body: { action } });
-const stored = async (id: string) => (await sql('select * from content_posts where id = $1', [id]))[0];
 const created = () => zernio.count('POST /posts');
+const retried = () => zernio.count('POST /posts/:id/retries');
 
 describe('approving a post', () => {
   it('sends the files and exactly one post, as written', async () => {
@@ -225,15 +165,16 @@ describe('when the connection to Zernio fails', () => {
     expect(zernio.posts).toHaveLength(1);
   });
 
-  it('finds the post again when every answer got lost', async () => {
+  it('finds the post again when every answer got lost, however long the list', async () => {
+    zernio.posts = Array.from({ length: 150 }, (_, i) => remotePost(String(i).padStart(24, '0')));
     zernio.trouble('POST /posts', 'lost', 3);
     const post = await draft();
     expect((await approve(post)).post).toMatchObject({ status: 'sending', last_error: 'Zernio did not answer' });
-    expect(zernio.posts).toHaveLength(1);
+    expect(zernio.posts).toHaveLength(151);
 
     expect((await doIt(post.id, 'try_again')).post).toMatchObject({ status: 'scheduled', last_error: null });
     expect(created()).toBe(3);
-    expect(zernio.posts).toHaveLength(1);
+    expect(zernio.posts).toHaveLength(151);
   });
 
   it('repeats the same request byte for byte, so that the key alone prevents a second post', async () => {
@@ -306,7 +247,7 @@ describe('client permission', () => {
     const clip = await addFile({ job: JOBS.silent });
     const answer = await approve(await draft({ media_ids: [final], source_ids: [clip], no_client_footage: true }));
     expect(answer.problems).toEqual(['No client permission for SOB-2.']);
-    await call(setConsent, { method: 'PUT', id: JOBS.silent, body: { allowed: true, note: 'By text, Jan 2' } });
+    await allow(JOBS.silent, true, 'By text, Jan 2');
     expect((await approve(await draft({ media_ids: [final], source_ids: [clip] }))).post.status).toBe('scheduled');
   });
 
@@ -330,7 +271,7 @@ describe('client permission', () => {
     const shared = await addFile({ job: JOBS.allowed });
     const post = await draft({ media_ids: [shared] });
     await approve(post);
-    const answer = await call(setConsent, { method: 'PUT', id: JOBS.allowed, body: { allowed: false } });
+    const answer = await allow(JOBS.allowed, false);
     expect(answer).toMatchObject({ status: 200, takenBack: ['Oven rescue'], notStopped: [], alreadyOut: [] });
     expect(zernio.posts).toHaveLength(0);
     expect(await stored(post.id)).toMatchObject({ status: 'draft', zernio_post_id: null, send_key: null, version: 2 });
@@ -342,8 +283,39 @@ describe('client permission', () => {
     await approve(post);
     zernio.publish(zernio.posts[0].id);
     await cronRun();
-    const answer = await call(setConsent, { method: 'PUT', id: JOBS.allowed, body: { allowed: false } });
+    const answer = await allow(JOBS.allowed, false);
     expect(answer).toMatchObject({ takenBack: [], alreadyOut: ['Oven rescue'] });
+  });
+
+  it('takes them back later when Zernio is down at that moment, and tells the admins', async () => {
+    const post = await draft();
+    await approve(post);
+    zernio.trouble('DELETE /posts/:id', 503, 3);
+    const { notStopped } = await allow(JOBS.allowed, false);
+    expect(notStopped).toEqual([{ post: 'Oven rescue', reason: expect.stringMatching(/tries again at its next check/) }]);
+    expect(zernio.posts).toHaveLength(1);
+
+    await cronRun();
+    expect(zernio.posts).toHaveLength(0);
+    expect(await stored(post.id)).toMatchObject({ status: 'failed', last_error: 'No client permission for SOB-1' });
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so for as long as such a post cannot be stopped', async () => {
+    const post = await draft();
+    await approve(post);
+    await sql('update job_media_consent set allowed = false');
+    await sql(`update content_posts set scheduled_for = now() + interval '1 minute'`);
+    zernio.posts[0].scheduledFor = inHours(1 / 60);
+    await cronRun();
+    expect((await sql('select error from content_sync'))[0].error).toMatch(
+      /^No client permission for SOB-1, but "Oven rescue" could not be taken back: It is less than 2 minutes/
+    );
+    // Once it is public, only people can remove it.
+    zernio.publish(zernio.posts[0].id);
+    await cronRun();
+    expect(await sql('select error from content_sync')).toEqual([{ error: null }]);
+    expect((await stored(post.id)).status).toBe('published');
   });
 
   it('stops a sending that is resumed after permission was withdrawn', async () => {
@@ -351,7 +323,7 @@ describe('client permission', () => {
     const post = await draft();
     await approve(post);
     expect(zernio.posts).toHaveLength(1);
-    const answer = await call(setConsent, { method: 'PUT', id: JOBS.allowed, body: { allowed: false } });
+    const answer = await allow(JOBS.allowed, false);
     expect(answer.notStopped).toHaveLength(1);
     await doIt(post.id, 'try_again');
     expect(await stored(post.id)).toMatchObject({ status: 'failed', last_error: 'No client permission for SOB-1' });
@@ -359,19 +331,22 @@ describe('client permission', () => {
   });
 
   it('does not let a failed platform go again without permission', async () => {
-    const post = await draft({ platforms: everywhere });
+    const clip = await addFile({ job: JOBS.allowed });
+    const post = await draft({ platforms: everywhere, media_ids: [clip] });
     await approve(post);
-    zernio.publish(zernio.posts[0].id, ['tiktok']);
+    await goOut(['tiktok']);
     await cronRun();
-    await call(setConsent, { method: 'PUT', id: JOBS.allowed, body: { allowed: false } });
-    const answer = await doIt(post.id, 'try_again');
-    expect(answer).toMatchObject({ status: 422, error: 'No client permission for SOB-1.' });
-    expect(zernio.log.some((entry) => entry.endsWith('/retries'))).toBe(false);
+    await allow(JOBS.allowed, false);
+    expect(await doIt(post.id, 'try_again')).toMatchObject({ status: 422, error: 'No client permission for SOB-1' });
+    // Nor by taking the clip off its job.
+    await call(changeFile, { method: 'PATCH', id: clip, body: { jobId: null } });
+    expect(await doIt(post.id, 'try_again')).toMatchObject({ status: 422, error: 'Some footage is not linked to a job' });
+    expect(retried()).toBe(0);
   });
 
   it('is recorded by admins only', async () => {
     signIn('rep');
-    const answer = await call(setConsent, { method: 'PUT', id: JOBS.silent, body: { allowed: true } });
+    const answer = await allow(JOBS.silent, true);
     expect(answer.status).toBe(403);
   });
 
@@ -399,6 +374,26 @@ describe('the database, whatever the app does', () => {
     }
     expect(await change(id, `status = 'sending'`)).toBe('This post is not approved');
     await expect(sql(`insert into content_posts (status) values ('scheduled')`)).rejects.toThrow('starts as a draft');
+  });
+
+  it('accepts only the approval of an admin, and only for what was approved', async () => {
+    const post = await draft();
+    for (const person of [PEOPLE.rep, PEOPLE.cleaner]) {
+      const claim = approval.replace('created_by', `'${person.id}'`);
+      expect(await change(post.id, claim)).toBe('This post is not approved');
+    }
+    // An approval that Zernio refused is still on the post, until somebody edits it.
+    zernio.refusals = ['The video is too wide.'];
+    await approve(post);
+    expect((await stored(post.id)).approved_by).toBe(PEOPLE.boss.id);
+    await call(savePost, { method: 'PATCH', id: post.id, body: { ...post, content: { ...post.content, caption: 'New' } } });
+    expect(await stored(post.id)).toMatchObject({ approved_by: null, approved_at: null, send_key: null, send_payload: null });
+    expect(await change(post.id, `status = 'sending', sending_started_at = now()`)).toBe('This post is not approved');
+  });
+
+  it('keeps apart what was made here and what was made in Zernio', async () => {
+    const { id } = await draft();
+    expect(await change(id, `origin = 'zernio', status = 'scheduled'`)).toBe('A post keeps its origin');
   });
 
   it('checks permission and files itself', async () => {
@@ -459,7 +454,7 @@ describe('after approval', () => {
   it('sends only the failed platform again', async () => {
     const post = await draft({ platforms: everywhere });
     await approve(post);
-    zernio.publish(zernio.posts[0].id, ['tiktok']);
+    await goOut(['tiktok']);
     await cronRun();
     expect(await stored(post.id)).toMatchObject({
       status: 'partial',
@@ -470,6 +465,41 @@ describe('after approval', () => {
     zernio.publish(zernio.posts[0].id);
     await cronRun();
     expect(await stored(post.id)).toMatchObject({ status: 'published', last_error: null });
+  });
+
+  it('never has two tries under way, whoever asks', async () => {
+    const post = await draft({ platforms: everywhere });
+    await approve(post);
+    await goOut(['tiktok']);
+    await cronRun();
+    const { service } = await testDatabase();
+    const failed = await findPost(service, post.id);
+    const both = await Promise.allSettled([tryAgain(service, failed), tryAgain(service, failed)]);
+    expect(both.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected']);
+    // Even while Zernio still shows the old failure.
+    zernio.publish(zernio.posts[0].id, ['tiktok']);
+    await cronRun();
+    expect((await doIt(post.id, 'try_again')).error).toMatch(/sent a moment ago/);
+    expect(retried()).toBe(1);
+  });
+
+  it('can try a post again that was made in Zernio', async () => {
+    zernio.posts = [remotePost('a'.repeat(24))];
+    await cronRun();
+    zernio.publish(zernio.posts[0].id, ['instagram']);
+    await cronRun();
+    const [{ id }] = await sql('select id from content_posts');
+    expect((await doIt(id, 'try_again')).post.status).toBe('publishing');
+  });
+
+  it('does not take back a post that is going out right now', async () => {
+    const post = await draft({ scheduled_for: null });
+    await approve(post);
+    Object.assign(zernio.posts[0], { status: 'scheduled', scheduledFor: null });
+    await cronRun();
+    expect(await stored(post.id)).toMatchObject({ status: 'scheduled', scheduled_for: null });
+    expect((await doIt(post.id, 'take_back')).error).toMatch(/less than 2 minutes/);
+    expect(zernio.posts).toHaveLength(1);
   });
 
   it('copies a post without its time or the word about its footage', async () => {
@@ -517,24 +547,18 @@ describe('after approval', () => {
   });
 });
 
-const cronRun = () =>
-  cron(new Request('http://app.test/', { headers: { authorization: 'Bearer cron-secret' } })).then((answer) => answer.json());
-
 describe('live updates', () => {
-  const deliver = (sent: { headers: Record<string, string>; body: string }, change: Record<string, string> = {}) =>
-    webhook(new Request('http://app.test/', { method: 'POST', headers: { ...sent.headers, ...change }, body: sent.body }));
-
   beforeEach(() => connectWebhook('http://app.test/api/webhooks/zernio'));
 
   it('accepts only messages signed by Zernio, and only fresh ones', async () => {
     const real = zernio.webhookFor('post.published', 'x');
-    expect((await deliver(real, { 'webhook-signature': 'v1,AAAA' })).status).toBe(401);
-    expect((await deliver({ ...real, body: real.body.replace('published', 'failed') })).status).toBe(401);
-    expect((await deliver(zernio.webhookFor('post.published', 'x', Date.now() - 400_000))).status).toBe(401);
+    expect((await receive(real, { 'webhook-signature': 'v1,AAAA' })).status).toBe(401);
+    expect((await receive({ ...real, body: real.body.replace('published', 'failed') })).status).toBe(401);
+    expect((await receive(zernio.webhookFor('post.published', 'x', Date.now() - 400_000))).status).toBe(401);
     expect((await webhook(new Request('http://app.test/', { method: 'POST', body: '{}' }))).status).toBe(401);
-    expect((await deliver(real)).status).toBe(200);
+    expect((await receive(real)).status).toBe(200);
     // Zernio signs with every valid secret while one is being replaced.
-    expect((await deliver(real, { 'webhook-signature': `v1,AAAA ${real.headers['webhook-signature']}` })).status).toBe(200);
+    expect((await receive(real, { 'webhook-signature': `v1,AAAA ${real.headers['webhook-signature']}` })).status).toBe(200);
   });
 
   it('registers once and repairs what is there', async () => {
@@ -548,8 +572,8 @@ describe('live updates', () => {
     const post = await draft();
     await approve(post);
     const { id } = zernio.publish(zernio.posts[0].id);
-    await deliver(zernio.webhookFor('post.published', id));
-    await deliver(zernio.webhookFor('post.scheduled', id)); // Late and out of order.
+    await receive(zernio.webhookFor('post.published', id));
+    await receive(zernio.webhookFor('post.scheduled', id)); // Late and out of order.
     expect((await stored(post.id)).status).toBe('published');
     const targets = await sql('select * from content_post_targets where post_id = $1', [post.id]);
     expect(targets).toMatchObject([{ status: 'published', url: `https://instagram.test/${id}` }]);
@@ -558,12 +582,12 @@ describe('live updates', () => {
   it('emails the admins once about a failure', async () => {
     const post = await draft();
     await approve(post);
-    const { id } = zernio.publish(zernio.posts[0].id, ['instagram']);
+    const { id } = await goOut(['instagram']);
     const message = zernio.webhookFor('post.failed', id);
     const { service } = await testDatabase();
     await refreshPost(service, id);
     await Promise.all([alertFailures(service), alertFailures(service), alertFailures(service)]);
-    await deliver(message);
+    await receive(message);
     await cronRun();
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail.mock.calls[0][0].to.sort()).toEqual(['boss@test.local', 'second@test.local']);
@@ -571,7 +595,7 @@ describe('live updates', () => {
     // A second failure after another try is news again.
     await doIt(post.id, 'try_again');
     zernio.publish(id, ['instagram']);
-    await deliver(message);
+    await receive(message);
     expect(sendEmail).toHaveBeenCalledTimes(2);
   });
 
@@ -579,7 +603,7 @@ describe('live updates', () => {
     await approve(await draft());
     const { id } = zernio.publish(zernio.posts[0].id, ['instagram']);
     sendEmail.mockResolvedValueOnce({ success: false });
-    await deliver(zernio.webhookFor('post.failed', id));
+    await receive(zernio.webhookFor('post.failed', id));
     await cronRun();
     await cronRun();
     expect(sendEmail).toHaveBeenCalledTimes(2);
@@ -588,7 +612,7 @@ describe('live updates', () => {
   it('asks Zernio to send the message again when something breaks', async () => {
     await approve(await draft());
     zernio.trouble('GET /posts/:id', 503, 3);
-    expect((await deliver(zernio.webhookFor('post.published', zernio.posts[0].id))).status).toBe(502);
+    expect((await receive(zernio.webhookFor('post.published', zernio.posts[0].id))).status).toBe(502);
   });
 });
 
@@ -597,17 +621,6 @@ describe('the daily catch-up', () => {
     expect((await cron(new Request('http://app.test/'))).status).toBe(401);
   });
 
-  const remote = (id: string, change = {}) => ({
-    id,
-    status: 'scheduled',
-    title: null,
-    content: `Post ${id}`,
-    externalId: null,
-    scheduledFor: inHours(24),
-    mediaItems: [],
-    platforms: [{ platform: 'instagram', accountId: 'acc-instagram', status: 'pending', error: null }],
-    ...change,
-  });
   const row = (change = {}) => ({
     postId: null,
     accountId: 'acc-instagram',
@@ -624,7 +637,7 @@ describe('the daily catch-up', () => {
 
   it('shows what was scheduled in Zernio itself, and forgets what was deleted there', async () => {
     const id = 'a'.repeat(24);
-    zernio.posts = [remote(id), remote('b'.repeat(24), { status: 'draft' })];
+    zernio.posts = [remotePost(id), remotePost('b'.repeat(24), { status: 'draft' })];
     await cronRun();
     await cronRun();
     const rows = () => sql('select origin, status, caption from content_posts');
@@ -632,6 +645,19 @@ describe('the daily catch-up', () => {
     zernio.posts = [];
     await cronRun();
     expect(await rows()).toEqual([]);
+  });
+
+  it('reads lists of any length, and results only for the dates it asks about', async () => {
+    zernio.posts = Array.from({ length: 230 }, (_, i) => remotePost(String(i).padStart(24, '0')));
+    zernio.metrics = [
+      ...Array.from({ length: 230 }, (_, i) => row({ platformPostId: `ig-${i}` })),
+      row({ platformPostId: 'ig-old', publishedAt: inHours(-24 * 400) }),
+    ];
+    await cronRun();
+    expect(await sql('select origin, count(*)::int from content_posts group by origin order by origin')).toEqual([
+      { origin: 'outside', count: 230 },
+      { origin: 'zernio', count: 230 },
+    ]);
   });
 
   it('imports results once, whoever made the post', async () => {
@@ -666,7 +692,7 @@ describe('the daily catch-up', () => {
   it('merges a post it first met on the platform', async () => {
     zernio.metrics = [row()];
     await cronRun();
-    const late = remote('c'.repeat(24), { status: 'published', scheduledFor: inHours(-24) });
+    const late = remotePost('c'.repeat(24), { status: 'published', scheduledFor: inHours(-24) });
     Object.assign(late.platforms[0], { status: 'published', platformPostId: 'ig-1', publishedAt: inHours(-24) });
     zernio.posts = [late];
     zernio.metrics = [row({ postId: late.id })];

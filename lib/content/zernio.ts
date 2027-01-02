@@ -11,6 +11,8 @@ import { setTimeout as sleep } from 'timers/promises';
 
 const ANSWER_MS = 30_000;
 const STALL_MS = 60_000;
+/** Far more than we ever have. Only there to end a list that never does. */
+const MAX_PAGES = 200;
 const SIGNATURE_MAX_AGE_SECONDS = 300;
 
 // ZERNIO_API_URL points local testing at a stand-in.
@@ -91,18 +93,19 @@ async function call<T>(method: string, path: string, options: CallOptions = {}):
   }
 }
 
-async function pages<T>(path: string, query: CallOptions['query'], maxPages = 20): Promise<T[]> {
+/** Every row of a list. A page can be short or empty, even the first one, and still not be the last. */
+async function pages<T>(path: string, query: CallOptions['query']): Promise<T[]> {
   const rows: T[] = [];
   let cursor: string | undefined;
-  for (let page = 0; page < maxPages; page++) {
+  for (let page = 0; page < MAX_PAGES; page++) {
     const answer = await call<{ data: T[]; pagination: { nextCursor?: string | null; hasMore: boolean } }>('GET', path, {
       query: { ...query, limit: '100', cursor },
     });
     rows.push(...answer.data);
-    if (!answer.pagination.hasMore || !answer.pagination.nextCursor) break;
+    if (!answer.pagination.hasMore || !answer.pagination.nextCursor) return rows;
     cursor = answer.pagination.nextCursor;
   }
-  return rows;
+  throw new ZernioError('Zernio lists more than the app can read');
 }
 
 // ---------------------------------------------------------------- accounts
@@ -150,7 +153,7 @@ export interface ZernioPost {
 export const getPost = (id: string) => call<ZernioPost>('GET', `/posts/${encodeURIComponent(id)}`);
 
 export async function findPostByExternalId(externalId: string): Promise<ZernioPost | null> {
-  const [post] = await pages<ZernioPost>('/posts', { externalId }, 1);
+  const [post] = await pages<ZernioPost>('/posts', { externalId });
   return post ?? null;
 }
 

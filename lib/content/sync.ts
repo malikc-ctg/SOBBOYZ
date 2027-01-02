@@ -8,7 +8,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import PostFailed from '@/emails/content/PostFailed';
 import { sendEmail } from '@/lib/resend';
 import { isPlatform } from './post-rules';
-import { applyZernioPost, refreshPost, resumeSending } from './posts';
+import { applyZernioPost, refreshPost, resumeSending, stopRefused } from './posts';
 import { deleteObject, isStorageConfigured } from './r2';
 import { listAccounts, listMetrics, listPosts, type ZernioMetricRow } from './zernio';
 
@@ -51,6 +51,7 @@ export async function runSync(service: SupabaseClient, minAgeMinutes: number): P
   const steps = [
     () => resumeSending(service),
     () => syncPosts(service, since(3)),
+    () => stopRefused(service),
     () => syncResults(service, since(90)),
     () => alertFailures(service),
     () => removeDeletedFiles(service),

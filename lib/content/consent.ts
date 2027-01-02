@@ -3,17 +3,16 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { ContentError } from './access';
 import type { ContentPost } from './post-rules';
 import { POST_COLUMNS, takeBack } from './posts';
+import { nameOfPost } from './status';
 
 export interface ConsentResult {
   /** Posts that had not gone out and were turned back into drafts. */
   takenBack: string[];
-  /** Posts that could not be stopped, and why. */
+  /** Posts that could not be stopped yet, and why. Every sync tries again (see stopRefused). */
   notStopped: { post: string; reason: string }[];
   /** Posts that are already public and have to be removed on the platforms. */
   alreadyOut: string[];
 }
-
-const nameOf = (post: ContentPost) => post.title || post.caption.slice(0, 60) || 'Untitled post';
 
 /**
  * Records the client's answer. A "no" also takes back posts with footage of the
@@ -52,16 +51,22 @@ export async function setConsent(
     const used = [...post.media_ids, ...post.source_ids, post.cover_asset_id];
     if (!used.some((id) => id && ids.has(id))) continue;
     if (post.status === 'published' || post.status === 'partial') {
-      result.alreadyOut.push(nameOf(post));
+      result.alreadyOut.push(nameOfPost(post));
     } else if (post.status === 'scheduled' || post.status === 'failed' || post.status === 'cancelled') {
       try {
         await takeBack(service, post);
-        result.takenBack.push(nameOf(post));
+        result.takenBack.push(nameOfPost(post));
       } catch (problem) {
-        result.notStopped.push({ post: nameOf(post), reason: (problem as Error).message });
+        const { message } = problem as Error;
+        result.notStopped.push({
+          post: nameOfPost(post),
+          reason: problem instanceof ContentError ? message : `${message}. The app tries again at its next check with Zernio.`,
+        });
       }
+    } else if (post.status === 'sending') {
+      result.notStopped.push({ post: nameOfPost(post), reason: 'It is being sent right now, and is taken back after that.' });
     } else {
-      result.notStopped.push({ post: nameOf(post), reason: 'It is being sent right now. Take it back in a minute.' });
+      result.notStopped.push({ post: nameOfPost(post), reason: 'It is going out right now.' });
     }
   }
   return result;

@@ -12,5 +12,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['lib/**/*.test.ts'],
+    // Setting up the test database takes a few seconds, and longer on a busy computer.
+    hookTimeout: 30_000,
   },
 });

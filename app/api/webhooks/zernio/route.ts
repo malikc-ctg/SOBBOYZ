@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { failure } from '@/lib/content/access';
-import { refreshPost } from '@/lib/content/posts';
+import { refreshPost, stopRefused } from '@/lib/content/posts';
 import { alertFailures } from '@/lib/content/sync';
 import { verifyZernioWebhook } from '@/lib/content/zernio';
 
@@ -27,6 +27,7 @@ export async function POST(request: Request) {
     const id = event.data?.object?.id;
     if (!event.test && String(event.type).startsWith('post.') && typeof id === 'string') {
       await refreshPost(service, id);
+      await stopRefused(service).catch((problem) => console.error('The next sync stops a post', problem));
       await alertFailures(service);
     }
     return NextResponse.json({ received: true });

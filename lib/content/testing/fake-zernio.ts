@@ -171,7 +171,18 @@ export class FakeZernio {
   private route(method: string, path: string, query: URLSearchParams, body: Json): { status: number; data: unknown } {
     const [, resource, id, action] = path.split('/');
     const ok = (data: unknown, status = 200) => ({ status, data: structuredClone(data) });
-    const list = (rows: unknown[]) => ok({ data: rows, pagination: { nextCursor: null, hasMore: false } });
+    // Filters after cutting the page, as Zernio may: a page can be short or empty and still not be the last.
+    const list = (rows: Json[], keep: (row: Json) => boolean = () => true) => {
+      const limit = Number(query.get('limit') ?? 50);
+      if (!(limit >= 1 && limit <= 100)) throw new Refusal(400, 'invalid_request', 'limit goes from 1 to 100');
+      const start = Number(query.get('cursor') ?? 0);
+      const hasMore = start + limit < rows.length;
+      const data = rows.slice(start, start + limit).filter(keep);
+      return ok({ data, pagination: { nextCursor: hasMore ? String(start + limit) : null, hasMore } });
+    };
+    const between = (at: string | null) =>
+      (!query.get('fromDate') || (at ?? '') >= query.get('fromDate')!) &&
+      (!query.get('toDate') || (at ?? '').slice(0, query.get('toDate')!.length) <= query.get('toDate')!);
 
     if (path === '/accounts') return list(this.accounts);
 
@@ -202,24 +213,20 @@ export class FakeZernio {
       return ok({ valid: !issues.length, issues, destinations: [] });
     }
     if (path === '/posts' && method === 'GET') {
-      const between = (at: string | null) =>
-        (!query.get('fromDate') || (at ?? '') >= query.get('fromDate')!) &&
-        (!query.get('toDate') || (at ?? '') <= query.get('toDate')!);
-      return list(
-        this.posts.filter(
-          (post) => (!query.get('externalId') || post.externalId === query.get('externalId')) && between(post.scheduledFor)
-        )
-      );
+      const wanted = query.get('externalId');
+      return list(this.posts, (post) => (!wanted || post.externalId === wanted) && between(post.scheduledFor));
     }
     if (path === '/posts') return this.create(body);
     if (path === '/metrics/posts') {
       const accounts = (query.get('accountId') ?? '').split(',');
-      return list(this.metrics.filter((row) => accounts.includes(row.accountId)));
+      return list(this.metrics, (row) => accounts.includes(row.accountId) && between(row.publishedAt));
     }
 
     const post = this.find(id);
     if (action === 'retries') {
-      for (const leg of post.platforms) if (leg.status === 'failed') Object.assign(leg, { status: 'pending', error: null });
+      const failed = post.platforms.filter((leg: Json) => leg.status === 'failed');
+      if (!failed.length) throw new Refusal(409, 'invalid_state', 'No platform of this post failed');
+      for (const leg of failed) Object.assign(leg, { status: 'pending', error: null });
       post.status = 'publishing';
       return ok(post, 202);
     }

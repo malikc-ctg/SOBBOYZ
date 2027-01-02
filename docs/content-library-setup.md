@@ -68,12 +68,18 @@ leave public access off, and add this CORS policy with the addresses your team u
 - A post is a draft until an admin approves it. Only the approval sends it to Zernio, and only the version on screen.
 - Each approval has its own key, which Zernio stores with the post. Before every attempt the app asks Zernio whether that
   key already exists, so a lost connection cannot post twice.
+- Only an admin's approval counts, and every edit needs a new one. The database checks this itself. The approval window
+  shows the files that go out, not their previews.
 - Every job starts without permission for marketing. Footage of a job can only go out after an admin recorded that the
-  client agreed. Withdrawing it takes back every post that has not gone out.
+  client agreed. The database checks it when a post is approved, right before it is sent, and when it is tried again.
+- Withdrawing a permission takes back every post that has not gone out. If Zernio cannot be reached at that moment, the
+  app names those posts and tries again at its next check: when someone opens Content Studio, when Zernio reports
+  anything, and once a day. A post that is due before that still goes out, so delete the named posts in Zernio yourself.
 - A scheduled post can be taken back until 2 minutes before its time, or 20 minutes when YouTube is included, because
   YouTube gets its file early.
 - Posts made directly in Zernio appear in the calendar. They skip the approval, and are changed in Zernio.
-- Admins get one email when a post fails. "Try again" only repeats the platforms that failed.
+- Admins get one email when a post fails. "Try again" only repeats the platforms that failed, at most once every two
+  minutes.
 
 ## What protects the originals
 

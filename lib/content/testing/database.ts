@@ -38,6 +38,8 @@ const EXISTING = `
 export interface TestDatabase {
   db: PGlite;
   service: SupabaseClient;
+  /** Answers a request the way Supabase's REST API does. */
+  rest: (request: Request) => Promise<Response>;
   /** Runs SQL as the database owner, for setting a scene or looking behind the app. */
   sql: <T = Record<string, any>>(text: string, values?: unknown[]) => Promise<T[]>;
   /** Empties every table. */
@@ -50,14 +52,16 @@ export async function openTestDatabase(): Promise<TestDatabase> {
   for (const file of MIGRATIONS) {
     await db.exec(readFileSync(path.resolve(__dirname, '../../../supabase/migrations', file), 'utf8'));
   }
-  const rest = new RestLayer(db);
+  const layer = new RestLayer(db);
+  const rest = (request: Request) => layer.answer(request);
   const service = createClient('http://database.test', 'service-key', {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: (input, init) => rest.answer(new Request(input, init)) },
+    global: { fetch: (input, init) => rest(new Request(input, init)) },
   });
   return {
     db,
     service,
+    rest,
     sql: async (text, values) => (await db.query(text, values)).rows as any[],
     reset: async () => {
       await db.exec(`
@@ -174,7 +178,7 @@ class RestLayer {
     const values = given.map(
       (argument) => `${quote(argument.name)} => (select ${quote(argument.name)} from json_to_record($1) as given(${types}))`
     );
-    return this.rows(`select * from public.${quote(name)}(${values.join(', ')})`, [body]);
+    return this.rows(`select * from public.${quote(name)}(${values.join(', ')})`, given.length ? [body] : []);
   }
 
   private async run(request: Request, table: string, params: URLSearchParams, body: string) {
