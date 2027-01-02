@@ -1,27 +1,61 @@
 # Content library setup
 
-The content library keeps original videos and photos in a private Cloudflare R2 bucket.
+The content library keeps original videos and photos in a private Cloudflare R2 bucket, and posts through Zernio to
+Instagram, Facebook, TikTok and YouTube. In the app it is the workspace **Content Studio**.
 
-## 1. Run the database migrations
+Do the steps in this order. The Overview screen of Content Studio shows admins which connections are still missing.
 
-Run these in order, after deploying the code:
+## 1. Settings in Vercel
 
-1. `supabase/migrations/20261231180000_security_lockdown.sql` (from the security fix)
+Add these under Settings > Environment Variables, for Production. Changes apply to the next deployment, so do this before
+step 2, or redeploy afterwards.
+
+| Variable | Value |
+| --- | --- |
+| `R2_ACCOUNT_ID` | The Cloudflare account id |
+| `R2_BUCKET` | `sob-content` |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | From an R2 API token with **Object Read & Write** on this bucket only |
+| `ZERNIO_API_KEY` | From the Zernio dashboard |
+| `CRON_SECRET` | Any long random text. Vercel sends it with the daily check |
+| `RESEND_API_KEY` | Sends the emails about failed posts. Already there if the app sends other emails |
+| `NEXT_PUBLIC_APP_URL` | The address of the app. Zernio reports to it, and emails link to it |
+
+Without the R2 settings uploads answer "File storage is not set up yet". Without the Zernio key posts can be written, but
+not approved.
+
+## 2. Deploy, then run the database migrations
+
+In this order:
+
+1. `supabase/migrations/20261231180000_security_lockdown.sql`, from the security fix. Read its header first: it lists who
+   loses access to the sales screens, and how to give sales staff the `sales` role.
 2. `supabase/migrations/20261231200000_content_media.sql`
+3. `supabase/migrations/20270102010000_content_library.sql`
 
-## 2. Create the bucket
+## 3. Turn on live updates
 
-1. In the Cloudflare dashboard, open R2 and create a bucket, for example `sob-content`.
-2. Leave public access off.
+Open Content Studio > Overview as an admin and press **Turn on** beside "Live updates from Zernio". The app then hears
+within seconds when a post went out or failed. Without it, the app checks when someone opens it, and once a day.
 
-## 3. Let the browser upload to it
+The first check brings in the last year of posts and their numbers, also those made directly in Zernio or on a platform.
 
-In the bucket's settings, add this CORS policy. Replace the first origin with the address your team uses.
+## 4. Check it
+
+1. Upload a large video from the Files app of an iPhone. Turn on airplane mode part way through, then turn it off. The
+   upload should continue.
+2. Close the page part way through, open it again and choose the same file. It should say "Resuming".
+3. Download the finished file and compare it with the one on the phone.
+4. Write a post, schedule it for tomorrow, approve it, and look for it in Zernio. Take it back, and it is gone there.
+
+## The bucket
+
+`sob-content` exists, is private, and allows uploads from the app's address. To make another one: create a bucket in R2,
+leave public access off, and add this CORS policy with the addresses your team uses.
 
 ```json
 [
   {
-    "AllowedOrigins": ["https://seaofblue.app", "http://localhost:3000"],
+    "AllowedOrigins": ["https://seaofblue.app", "https://www.seaofblue.app"],
     "AllowedMethods": ["PUT", "GET"],
     "AllowedHeaders": ["content-type"],
     "MaxAgeSeconds": 3600
@@ -29,26 +63,17 @@ In the bucket's settings, add this CORS policy. Replace the first origin with th
 ]
 ```
 
-## 4. Create a key for the app
+## How posting works
 
-In R2, create an API token with **Object Read & Write** access to this bucket only.
-Add these to the Vercel project's environment variables, then redeploy:
-
-| Variable | Value |
-| --- | --- |
-| `R2_ACCOUNT_ID` | Your Cloudflare account id |
-| `R2_ACCESS_KEY_ID` | Access key id from the token |
-| `R2_SECRET_ACCESS_KEY` | Secret access key from the token |
-| `R2_BUCKET` | The bucket name |
-
-Until these are set, uploads answer "File storage is not set up yet".
-
-## 5. Check it on a phone
-
-1. Upload a large video from the Files app.
-2. Turn on airplane mode part way through, then turn it off. The upload should continue.
-3. Close the page part way through, open it again and choose the same file. It should say "Resuming".
-4. Download the finished file and compare it with the one on the phone.
+- A post is a draft until an admin approves it. Only the approval sends it to Zernio, and only the version on screen.
+- Each approval has its own key, which Zernio stores with the post. Before every attempt the app asks Zernio whether that
+  key already exists, so a lost connection cannot post twice.
+- Every job starts without permission for marketing. Footage of a job can only go out after an admin recorded that the
+  client agreed. Withdrawing it takes back every post that has not gone out.
+- A scheduled post can be taken back until 2 minutes before its time, or 20 minutes when YouTube is included, because
+  YouTube gets its file early.
+- Posts made directly in Zernio appear in the calendar. They skip the approval, and are changed in Zernio.
+- Admins get one email when a post fails. "Try again" only repeats the platforms that failed.
 
 ## What protects the originals
 
@@ -62,7 +87,8 @@ Until these are set, uploads answer "File storage is not set up yet".
 
 ## Who can do what
 
-| Role | Upload | See |
+| Role | Files | Posts |
 | --- | --- | --- |
-| Admin, sales | Any file | Everything |
-| Cleaner | Only to jobs they are assigned to | Their own uploads |
+| Admin | Upload, see and delete everything, record client permission | Write, approve, take back |
+| Sales | Upload, see everything, correct their own uploads | See the calendar, posts and numbers |
+| Cleaner | Upload to jobs they are assigned to, see their own uploads | Nothing |
