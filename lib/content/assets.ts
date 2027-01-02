@@ -1,5 +1,6 @@
 /** Server-side steps of an upload: reading the row and finishing or discarding it. */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isId } from './access';
 import { expectedPartBytes, partCount } from './files';
 import { completeUpload, isUploadGone, listParts, objectSize, type UploadedPart } from './r2';
 
@@ -8,17 +9,18 @@ export interface MediaAsset {
   object_key: string;
   original_filename: string;
   size_bytes: number;
-  status: 'uploading' | 'ready' | 'aborted';
+  status: 'uploading' | 'ready' | 'aborted' | 'deleted';
   upload_id: string;
   part_size: number;
   uploaded_by: string | null;
+  thumb_key: string | null;
 }
 
 export const ASSET_COLUMNS =
-  'id, object_key, original_filename, size_bytes, status, upload_id, part_size, uploaded_by';
+  'id, object_key, original_filename, size_bytes, status, upload_id, part_size, uploaded_by, thumb_key';
 
 export async function findAsset(service: SupabaseClient, id: string): Promise<MediaAsset | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  if (!isId(id)) return null;
   const { data } = await service.from('media_assets').select(ASSET_COLUMNS).eq('id', id).maybeSingle();
   return (data as MediaAsset) ?? null;
 }

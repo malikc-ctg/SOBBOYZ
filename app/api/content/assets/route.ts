@@ -1,34 +1,47 @@
 import { NextResponse } from 'next/server';
 import { requireRole } from '@/lib/api-auth';
 import { createServiceClient } from '@/lib/supabase/server';
-import { CONTENT_ROLES, isContentStaff } from '@/lib/content/access';
+import { CONTENT_ROLES, failure, isContentStaff, isId } from '@/lib/content/access';
+import { STAGES, searchLibrary, type Stage } from '@/lib/content/library';
 
 export const dynamic = 'force-dynamic';
 
-/** Newest finished files: all of them for staff, their own for cleaners. */
+/** Finds finished files, newest first: all of them for staff, their own for cleaners. */
 export async function GET(request: Request) {
   const auth = await requireRole(CONTENT_ROLES);
   if (auth instanceof NextResponse) return auth;
 
-  const jobId = new URL(request.url).searchParams.get('jobId');
-  if (jobId && !/^[0-9a-f-]{36}$/i.test(jobId)) {
-    return NextResponse.json({ error: 'Invalid job' }, { status: 400 });
+  const params = new URL(request.url).searchParams;
+  const jobId = params.get('jobId');
+  const stage = params.get('stage');
+  const kind = params.get('kind');
+  const ids = params.get('ids')?.split(',');
+  if (
+    (jobId && !isId(jobId)) ||
+    (stage && !STAGES.includes(stage as Stage)) ||
+    (kind && kind !== 'video' && kind !== 'image') ||
+    (ids && (ids.length > 200 || !ids.every(isId)))
+  ) {
+    return NextResponse.json({ error: 'Invalid search' }, { status: 400 });
   }
 
-  const service = await createServiceClient();
-  let query = service
-    .from('media_assets')
-    .select('id, original_filename, kind, size_bytes, created_at, job_id, job:jobs(job_number)')
-    .eq('status', 'ready')
-    .order('created_at', { ascending: false })
-    .limit(200);
-  if (!isContentStaff(auth.role)) query = query.eq('uploaded_by', auth.id);
-  if (jobId) query = query.eq('job_id', jobId);
-
-  const { data, error } = await query;
-  if (error) {
-    console.error('Could not list media', error);
-    return NextResponse.json({ error: 'Could not load the library' }, { status: 500 });
+  const staff = isContentStaff(auth.role);
+  try {
+    const { files, total } = await searchLibrary(await createServiceClient(), {
+      text: params.get('q')?.slice(0, 200),
+      stage,
+      kind,
+      jobId,
+      ids,
+      uploadedBy: staff ? undefined : auth.id,
+      limit: ids ? 200 : 60,
+      offset: Math.max(0, Number(params.get('offset')) || 0),
+    });
+    return NextResponse.json({
+      files: staff ? files : files.map((file) => ({ ...file, customer_name: null, uploader_name: null })),
+      total,
+    });
+  } catch (error) {
+    return failure(error, 'Could not load the library');
   }
-  return NextResponse.json({ assets: data ?? [] });
 }

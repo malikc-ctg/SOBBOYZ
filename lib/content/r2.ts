@@ -10,13 +10,16 @@ import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   ListPartsCommand,
+  PutObjectCommand,
   S3Client,
   UploadPartCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import type { Readable } from 'stream';
 
 const LINK_SECONDS = 60 * 60;
 
@@ -35,9 +38,11 @@ export function isStorageConfigured(): boolean {
   );
 }
 
+let shared: S3Client | undefined;
+
 function storage() {
   if (!isStorageConfigured()) throw new Error('R2 storage is not configured');
-  const client = new S3Client({
+  const client = (shared ??= new S3Client({
     region: 'auto',
     // R2_ENDPOINT points local testing at an S3 stand-in.
     endpoint: process.env.R2_ENDPOINT || `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
@@ -49,7 +54,7 @@ function storage() {
     // The SDK's default checksums end up inside part links and R2 rejects them.
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
-  });
+  }));
   return { client, Bucket: process.env.R2_BUCKET! };
 }
 
@@ -141,4 +146,32 @@ export async function signDownload(key: string, filename: string, asAttachment: 
     }),
     { expiresIn: LINK_SECONDS }
   );
+}
+
+/** A preview link that stays the same for an hour, so the browser can reuse the picture it has. */
+export async function signPreview(key: string): Promise<string> {
+  const { client, Bucket } = storage();
+  const hour = LINK_SECONDS * 1000;
+  return getSignedUrl(
+    client,
+    new GetObjectCommand({ Bucket, Key: key, ResponseCacheControl: 'private, max-age=3600' }),
+    { expiresIn: 2 * LINK_SECONDS, signingDate: new Date(Math.floor(Date.now() / hour) * hour) }
+  );
+}
+
+export async function putPreview(key: string, jpeg: Buffer): Promise<void> {
+  const { client, Bucket } = storage();
+  await client.send(new PutObjectCommand({ Bucket, Key: key, Body: jpeg, ContentType: 'image/jpeg' }));
+}
+
+export async function openObject(key: string): Promise<Readable> {
+  const { client, Bucket } = storage();
+  const { Body } = await client.send(new GetObjectCommand({ Bucket, Key: key }));
+  return Body as Readable;
+}
+
+/** Fine to repeat: removing an object that is already gone succeeds. */
+export async function deleteObject(key: string): Promise<void> {
+  const { client, Bucket } = storage();
+  await client.send(new DeleteObjectCommand({ Bucket, Key: key }));
 }
