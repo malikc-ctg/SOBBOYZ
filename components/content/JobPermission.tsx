@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { api } from '@/lib/content/api';
 import type { ConsentResult } from '@/lib/content/consent';
 import { cn } from '@/lib/utils';
+import { useFocusReturn } from './useFocusReturn';
 
 /** Whether a client agreed that footage of their job may be used for marketing. */
 export function JobPermission({
@@ -29,6 +30,7 @@ export function JobPermission({
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ConsentResult | null>(null);
+  const focus = useFocusReturn(() => document.getElementById(id));
 
   const save = async () => {
     const answer = asking!;
@@ -57,7 +59,7 @@ export function JobPermission({
       </Label>
 
       <Dialog open={asking !== null} onOpenChange={(open) => !open && !busy && setAsking(null)}>
-        <DialogContent>
+        <DialogContent {...focus}>
           <DialogHeader>
             <DialogTitle>
               {asking ? `Did the client of ${job.number} say yes?` : `Block the footage of ${job.number}?`}
@@ -97,7 +99,7 @@ export function JobPermission({
       </Dialog>
 
       <Dialog open={result !== null} onOpenChange={(open) => !open && setResult(null)}>
-        <DialogContent>
+        <DialogContent {...focus}>
           <DialogHeader>
             <DialogTitle>The footage of {job.number} is blocked</DialogTitle>
             <DialogDescription>This is what happened to the posts that use it.</DialogDescription>

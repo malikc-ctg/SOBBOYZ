@@ -18,6 +18,7 @@ import { Photos } from './Composer';
 import { useMe } from './Me';
 import { MediaView } from './MediaView';
 import { Empty, Picture, PlatformIcon, Problem, Section, StatusTag, Tag } from './parts';
+import { useFocusReturn } from './useFocusReturn';
 
 export interface People {
   created: string | null;
@@ -232,7 +233,7 @@ export function PostView({
       </div>
 
       <Dialog open={asking} onOpenChange={(open) => !open && !busy && setAsking(false)}>
-        <DialogContent>
+        <DialogContent {...useFocusReturn()}>
           <DialogHeader>
             <DialogTitle>Take this post back?</DialogTitle>
             <DialogDescription>

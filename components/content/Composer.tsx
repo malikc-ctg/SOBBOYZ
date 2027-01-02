@@ -38,6 +38,7 @@ import { Chips } from './fields';
 import { Picture, PlatformIcon, Problem, Section, StatusTag } from './parts';
 import { useApi } from './useApi';
 import { useDraft, type SaveState } from './useDraft';
+import { useFocusReturn } from './useFocusReturn';
 
 interface Account {
   id: string;
@@ -74,6 +75,9 @@ export function Composer({
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const player = useRef<HTMLVideoElement>(null);
+  const menu = useRef<HTMLButtonElement>(null);
+  const focusAfterChanges = useFocusReturn();
+  const focusAfterDelete = useFocusReturn(() => menu.current);
 
   const know = (found: LibraryFile[]) =>
     setFiles((current) => new Map([...Array.from(current), ...found.map((file) => [file.id, file] as const)]));
@@ -528,7 +532,7 @@ export function Composer({
           )}
           <div className="flex flex-wrap items-center justify-end gap-2">
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+              <DropdownMenuTrigger ref={menu} asChild>
                 <Button type="button" size="icon" variant="ghost" className="mr-auto h-11 w-11" aria-label="More">
                   <MoreHorizontal />
                 </Button>
@@ -572,7 +576,7 @@ export function Composer({
       )}
 
       <Dialog open={asking === 'changes'} onOpenChange={(open) => !open && setAsking(null)}>
-        <DialogContent>
+        <DialogContent {...focusAfterChanges}>
           <DialogHeader>
             <DialogTitle>What should change?</DialogTitle>
             <DialogDescription>The note stays on the post until it is sent for approval again.</DialogDescription>
@@ -604,7 +608,7 @@ export function Composer({
       </Dialog>
 
       <Dialog open={asking === 'delete'} onOpenChange={(open) => !open && setAsking(null)}>
-        <DialogContent>
+        <DialogContent {...focusAfterDelete}>
           <DialogHeader>
             <DialogTitle>Delete this draft?</DialogTitle>
             <DialogDescription>Its words and settings are gone for good. The files stay in the library.</DialogDescription>

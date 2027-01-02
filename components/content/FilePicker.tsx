@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import type { LibraryFile } from '@/lib/content/library';
 import { LibraryFilters, LibraryGrid } from './LibraryBrowser';
 import { UploadButton } from './UploadButton';
+import { useFocusReturn } from './useFocusReturn';
 import { useLibrary } from './useLibrary';
 
 /** Chooses files from the library. Mounted only while it is open. */
@@ -43,7 +44,10 @@ export function FilePicker({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex h-[calc(100dvh-1.5rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:h-[88dvh] sm:p-0">
+      <DialogContent
+        {...useFocusReturn()}
+        className="flex h-[calc(100dvh-1.5rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:h-[88dvh] sm:p-0"
+      >
         <div className="space-y-3 border-b border-border p-4">
           <div className="pr-10">
             <DialogTitle>{title}</DialogTitle>

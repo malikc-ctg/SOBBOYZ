@@ -30,6 +30,7 @@ import { MediaView } from './MediaView';
 import { JobPicker, StageChips, TagInput } from './fields';
 import { Problem, StatusTag } from './parts';
 import { useApi } from './useApi';
+import { useFocusReturn } from './useFocusReturn';
 
 /** Everything about one file, beside the library. */
 export function FileSheet({
@@ -76,7 +77,7 @@ export function FileSheet({
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-md">
+      <SheetContent {...useFocusReturn()} className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-md">
         <div className="space-y-1 p-4 pr-12">
           <SheetTitle className="break-all text-base">{file?.original_filename ?? 'File'}</SheetTitle>
           {/* This font squeezes "1.1" together until it reads as 11. */}

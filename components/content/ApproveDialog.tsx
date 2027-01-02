@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/content/api';
 import { captionFor, platformName, type PostContent } from '@/lib/content/post-rules';
 import { formatWhen } from '@/lib/content/time';
 import { PlatformIcon, Problem } from './parts';
+import { useFocusReturn } from './useFocusReturn';
 
 /** The last look before a post leaves the app. */
 export function ApproveDialog({
@@ -41,7 +42,7 @@ export function ApproveDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent>
+      <DialogContent {...useFocusReturn()}>
         <DialogHeader>
           <DialogTitle>{content.scheduled_for ? 'Approve and schedule?' : 'Approve and post now?'}</DialogTitle>
           <DialogDescription>

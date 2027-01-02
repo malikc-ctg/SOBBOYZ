@@ -56,11 +56,12 @@ export function GoingOut({ today, posts, canWrite }: { today: string; posts: Pos
               ) : canWrite ? (
                 <Link
                   href={`/sobadmin/content/posts/new?date=${day}`}
-                  aria-label={`Nothing on ${formatDay(day)}. Write a post for it`}
-                  className="flex h-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-foreground/35 text-[11px] font-semibold text-muted-foreground hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  className="relative flex h-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-foreground/35 text-[11px] font-semibold text-muted-foreground hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <Plus className="h-4 w-4" aria-hidden />
-                  Gap
+                  <span>
+                    Gap<span className="sr-only"> on {formatDay(day)}: write a post</span>
+                  </span>
                 </Link>
               ) : (
                 <p className="flex h-full items-center justify-center rounded-md border border-dashed border-foreground/35 text-[11px] text-muted-foreground">
@@ -82,13 +83,13 @@ function Frame({ post }: { post: PostCard }) {
   return (
     <Link
       href={`/sobadmin/content/posts/${post.id}`}
-      aria-label={`${time}, ${nameOfPost(post)}, ${label}`}
       title={`${nameOfPost(post)} (${label})`}
       className="group relative min-h-0 flex-1 overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       <Picture src={post.preview_url} className="absolute inset-0 transition-transform duration-300 group-hover:scale-105" />
       <span className="absolute inset-x-0 bottom-0 space-y-0.5 bg-black/70 px-1 py-0.5 text-[10px] font-semibold leading-tight text-white">
-        {!routine && <span className="block truncate text-amber-200">{label}</span>}
+        <span className="sr-only">{nameOfPost(post)},</span>
+        <span className={routine ? 'sr-only' : 'block truncate text-amber-200'}>{label}</span>
         <span className="flex items-center justify-between gap-1">
           <span className="whitespace-nowrap tabular-nums">{time}</span>
           <span className="flex gap-0.5">

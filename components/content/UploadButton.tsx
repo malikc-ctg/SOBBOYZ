@@ -8,11 +8,13 @@ import { Label } from '@/components/ui/label';
 import { formatBytes, type Stage } from '@/lib/content/files';
 import { JobPicker, StageChips, TagInput, type JobChoice } from './fields';
 import { usable, useUploads } from './uploads';
+import { useFocusReturn } from './useFocusReturn';
 
 /** Opens the upload window, also when files are dropped anywhere on the page. */
 export function UploadButton(props: ButtonProps) {
   const { add } = useUploads();
   const input = useRef<HTMLInputElement>(null);
+  const focus = useFocusReturn();
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [job, setJob] = useState<JobChoice | null>(null);
@@ -57,7 +59,7 @@ export function UploadButton(props: ButtonProps) {
         <Upload /> Upload
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent {...focus}>
           <DialogHeader>
             <DialogTitle>Upload footage</DialogTitle>
             <DialogDescription>Originals are stored privately, in full quality.</DialogDescription>
