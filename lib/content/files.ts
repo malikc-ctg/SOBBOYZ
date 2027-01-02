@@ -46,3 +46,23 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * MIB) return `${(bytes / MIB).toFixed(1)} MB`;
   return `${(bytes / (1024 * MIB)).toFixed(2)} GB`;
 }
+
+/** What the footage shows. "final" is a finished cut, ready to post. */
+export const STAGES = ['before', 'during', 'after', 'final', 'other'] as const;
+export type Stage = (typeof STAGES)[number];
+
+export const STAGE_NAMES: Record<Stage, string> = {
+  before: 'Before',
+  during: 'During',
+  after: 'After',
+  final: 'Final cut',
+  other: 'Other',
+};
+
+const MAX_TAGS = 20;
+
+/** Lower case, single spaces, no duplicates: "Oven " and "oven" are one tag. */
+export function cleanTags(tags: string[]): string[] {
+  const clean = tags.map((tag) => tag.trim().replace(/\s+/g, ' ').toLowerCase().slice(0, 40)).filter(Boolean);
+  return Array.from(new Set(clean)).slice(0, MAX_TAGS);
+}

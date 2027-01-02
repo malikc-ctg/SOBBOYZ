@@ -5,7 +5,7 @@
  * on any device, asks the server which parts storage already holds and sends
  * only the rest.
  */
-import { expectedPartBytes } from './files';
+import { expectedPartBytes, type Stage } from './files';
 
 const SIGN_BATCH = 6;
 const STALL_MS = 60_000;
@@ -26,6 +26,8 @@ export type PutPart = (
 export interface UploadOptions {
   file: File;
   jobId?: string | null;
+  stage?: Stage;
+  tags?: string[];
   signal?: AbortSignal;
   onStart?: (assetId: string, resumed: boolean) => void;
   onProgress?: (uploadedBytes: number) => void;
@@ -110,6 +112,8 @@ export async function uploadFile(options: UploadOptions): Promise<{ assetId: str
   const {
     file,
     jobId = null,
+    stage,
+    tags,
     concurrency = 3,
     maxAttempts = 8,
     fetcher = (...args: Parameters<typeof fetch>) => fetch(...args),
@@ -173,7 +177,7 @@ export async function uploadFile(options: UploadOptions): Promise<{ assetId: str
         partCount: number;
         uploadedParts: number[];
         resumed: boolean;
-      }>('/api/content/uploads', { filename: file.name, size: file.size, fingerprint, jobId })
+      }>('/api/content/uploads', { filename: file.name, size: file.size, fingerprint, jobId, stage, tags })
     );
     const { assetId, partSize, partCount } = start;
     options.onStart?.(assetId, start.resumed);

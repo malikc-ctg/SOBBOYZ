@@ -12,7 +12,14 @@ import { randomUUID } from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ContentError, isRuleError } from './access';
 import { filesById } from './library';
-import { describeForZernio, findProblems, platformName, type PostContent, type PostFile } from './post-rules';
+import {
+  describeForZernio,
+  findProblems,
+  jobsWithoutPermission,
+  platformName,
+  type PostContent,
+  type PostFile,
+} from './post-rules';
 import { openObject } from './r2';
 import {
   ZernioError,
@@ -21,6 +28,7 @@ import {
   findPostByExternalId,
   findRefusals,
   getPost,
+  isUsable,
   listAccounts,
   retryPost,
   sendFile,
@@ -162,6 +170,26 @@ export async function saveDraft(
   return saved as unknown as ContentPost;
 }
 
+/**
+ * A fresh draft with the same content, minus files that were deleted since. The
+ * time and the word about its footage have to be given again.
+ */
+export async function duplicate(service: SupabaseClient, actorId: string, post: ContentPost): Promise<ContentPost> {
+  if (post.origin !== 'app') throw new ContentError('Only posts made in this app can be copied');
+  const files = await filesById(service, [...post.media_ids, ...post.source_ids, post.cover_asset_id]);
+  return createDraft(service, actorId, {
+    title: post.title,
+    caption: post.caption,
+    platforms: post.platforms,
+    media_ids: post.media_ids.filter((id) => files.has(id)),
+    source_ids: post.source_ids.filter((id) => files.has(id)),
+    cover_asset_id: post.cover_asset_id && files.has(post.cover_asset_id) ? post.cover_asset_id : null,
+    cover_ms: post.cover_ms,
+    no_client_footage: false,
+    scheduled_for: null,
+  });
+}
+
 export const submitForReview = (service: SupabaseClient, actorId: string, id: string, version: number) =>
   changeOpen(service, id, version, {
     status: 'in_review',
@@ -206,7 +234,7 @@ export async function approvePost(
   const accounts = new Map((await listAccounts()).map((account) => [account.id, account]));
   for (const { platform, accountId } of post.platforms) {
     const account = accounts.get(accountId);
-    if (!account || account.status !== 'connected' || account.needsReconnection) {
+    if (!account || !isUsable(account)) {
       problems.push(`${platformName(platform)} is not connected in Zernio.`);
     }
   }
@@ -269,23 +297,30 @@ async function prepare(service: SupabaseClient, post: Outgoing): Promise<Record<
   for (const id of post.media_ids) media.push({ file: find(id), url: await send(find(id)) });
   const cover = post.cover_asset_id ? await send(find(post.cover_asset_id)) : null;
 
-  const payload = describeForZernio(post, media, cover, post.send_key);
-  await updateOutgoing(service, post, { send_payload: payload });
-  return payload;
+  // The database reorders the fields, so send what it stored: a retry then sends the same bytes.
+  const stored = await updateOutgoing(service, post, {
+    send_payload: describeForZernio(post, media, cover, post.send_key),
+  });
+  return stored.send_payload!;
 }
 
 /** Changes the post only while this same approval is still being sent. */
-async function updateOutgoing(service: SupabaseClient, post: Outgoing, change: Record<string, unknown>) {
+async function updateOutgoing(
+  service: SupabaseClient,
+  post: Outgoing,
+  change: Record<string, unknown>
+): Promise<Outgoing> {
   const { data, error } = await service
     .from('content_posts')
     .update(change)
     .eq('id', post.id)
     .eq('send_key', post.send_key)
     .eq('status', 'sending')
-    .select('id')
+    .select(SEND_COLUMNS)
     .maybeSingle();
   if (error) throw error;
-  return Boolean(data);
+  if (!data) throw new ContentError('This post is no longer being sent', 409);
+  return data as unknown as Outgoing;
 }
 
 async function createOnce(service: SupabaseClient, post: Outgoing): Promise<ZernioPost> {
@@ -303,9 +338,7 @@ async function createOnce(service: SupabaseClient, post: Outgoing): Promise<Zern
   if (refusals.length) throw new ContentError(refusals.join(' '));
 
   // Files and permission are checked once more, by the database, right before it leaves.
-  if (!(await updateOutgoing(service, post, { sending_started_at: new Date().toISOString() }))) {
-    throw new ContentError('This post was taken back', 409);
-  }
+  await updateOutgoing(service, post, { sending_started_at: new Date().toISOString() });
   try {
     return await createPost(payload, post.send_key);
   } catch (error) {
@@ -329,7 +362,13 @@ async function deliver(service: SupabaseClient, post: Outgoing): Promise<void> {
     if (!final) console.error('Sending a post was interrupted', error);
     const message =
       final || error instanceof ZernioError ? (error as Error).message : 'The sending was interrupted';
-    await updateOutgoing(service, post, final ? { status: 'failed', last_error: message } : { last_error: message });
+    const { error: unsaved } = await service
+      .from('content_posts')
+      .update(final ? { status: 'failed', last_error: message } : { last_error: message })
+      .eq('id', post.id)
+      .eq('send_key', post.send_key)
+      .eq('status', 'sending');
+    if (unsaved) throw unsaved;
   }
 }
 
@@ -357,10 +396,18 @@ export async function resumeSending(service: SupabaseClient, id?: string): Promi
       .maybeSingle();
 
     if (claim.error && isRuleError(claim.error)) {
-      // No longer allowed out. The first try may have reached Zernio, so remove that too.
+      // No longer allowed out. The first try may have reached Zernio: cancel it there, unless it is out already.
       const sent = await findPostByExternalId(post.send_key);
-      if (sent) await deletePost(sent.id);
-      await updateOutgoing(service, post, { status: 'failed', last_error: claim.error.message, failure_alerted_at: null });
+      if (sent && sent.status !== 'scheduled') {
+        await applyZernioPost(service, sent);
+      } else {
+        if (sent) await deletePost(sent.id);
+        await updateOutgoing(service, post, {
+          status: 'failed',
+          last_error: claim.error.message,
+          failure_alerted_at: null,
+        });
+      }
     } else if (claim.error) {
       throw claim.error;
     } else if (claim.data) {
@@ -534,7 +581,9 @@ export async function takeBack(service: SupabaseClient, post: ContentPost): Prom
       last_error: null,
     })
     .eq('id', post.id)
-    .eq('zernio_post_id', post.zernio_post_id);
+    .eq('version', post.version)
+    // Zernio may have reported the deletion already, which marks the post as cancelled.
+    .in('status', ['scheduled', 'failed', 'cancelled']);
   if (error) throw error;
   await clearTargets(service, post.id);
 }
@@ -544,6 +593,11 @@ export async function tryAgain(service: SupabaseClient, post: ContentPost): Prom
   if (post.status === 'sending') return resumeSending(service, post.id);
   if (!post.zernio_post_id || !['failed', 'partial'].includes(post.status)) {
     throw new ContentError('Nothing failed on this post', 409);
+  }
+  const files = await filesById(service, [...post.media_ids, ...post.source_ids, post.cover_asset_id]);
+  const refused = jobsWithoutPermission(post, files);
+  if (refused.length) {
+    throw new ContentError(`No client permission for ${refused.map((job) => job.number).join(', ')}.`);
   }
   await retryPost(post.zernio_post_id);
   const { error } = await service.from('content_posts').update({ failure_alerted_at: null }).eq('id', post.id);

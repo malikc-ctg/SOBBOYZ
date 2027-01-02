@@ -7,6 +7,7 @@ import { request as httpRequest } from 'http';
 import { request as httpsRequest } from 'https';
 import type { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
+import { setTimeout as sleep } from 'timers/promises';
 
 const ANSWER_MS = 30_000;
 const STALL_MS = 60_000;
@@ -50,8 +51,6 @@ interface CallOptions {
   key?: string;
   tries?: number;
 }
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function call<T>(method: string, path: string, options: CallOptions = {}): Promise<T> {
   const url = new URL(base() + path);
@@ -122,6 +121,9 @@ export interface ZernioAccount {
 }
 
 export const listAccounts = () => pages<ZernioAccount>('/accounts', {});
+
+export const isUsable = (account: ZernioAccount) =>
+  account.status === 'connected' && account.isEnabled !== false && !account.needsReconnection;
 
 // ---------------------------------------------------------------- posts
 

@@ -45,12 +45,13 @@ export async function runSync(service: SupabaseClient, minAgeMinutes: number): P
   if (error) throw error;
   if (!claim) return false;
 
-  // The first complete run brings in a year of history.
-  const first = !claim.finished_at;
+  // Normally a few days back, but never with a gap. The first complete run brings in a year of history.
+  const last = claim.finished_at ? Date.parse(claim.finished_at) : 0;
+  const since = (days: number) => new Date(Math.max(daysAgo(365).getTime(), Math.min(daysAgo(days).getTime(), last - DAY)));
   const steps = [
     () => resumeSending(service),
-    () => syncPosts(service, first ? 365 : 3),
-    () => syncResults(service, first ? 365 : 90),
+    () => syncPosts(service, since(3)),
+    () => syncResults(service, since(90)),
     () => alertFailures(service),
     () => removeDeletedFiles(service),
   ];
@@ -71,8 +72,8 @@ export async function runSync(service: SupabaseClient, minAgeMinutes: number): P
   return true;
 }
 
-async function syncPosts(service: SupabaseClient, daysBack: number): Promise<void> {
-  const remote = await listPosts(daysAgo(daysBack), daysAgo(-400));
+async function syncPosts(service: SupabaseClient, since: Date): Promise<void> {
+  const remote = await listPosts(since, daysAgo(-400));
   await forEach(remote, (post) => applyZernioPost(service, post));
 
   // Deleted posts are missing from the list, so look at each one we still expect.
@@ -91,10 +92,11 @@ async function syncPosts(service: SupabaseClient, daysBack: number): Promise<voi
 
 const keyOf = (row: Pick<ZernioMetricRow, 'platform' | 'platformPostId'>) => `${row.platform}:${row.platformPostId}`;
 
-async function syncResults(service: SupabaseClient, daysBack: number): Promise<void> {
+async function syncResults(service: SupabaseClient, since: Date): Promise<void> {
   const accounts = (await listAccounts()).filter((account) => isPlatform(account.platform));
   if (!accounts.length) return;
-  const rows = (await listMetrics(accounts.map((account) => account.id).slice(0, 25), daysAgo(daysBack), new Date())).filter(
+  const ids = accounts.map((account) => account.id).slice(0, 25);
+  const rows = (await listMetrics(ids, since, new Date())).filter(
     (row) => row.syncStatus === 'synced' && row.platformPostId
   );
 

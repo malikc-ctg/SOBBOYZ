@@ -33,6 +33,7 @@ const GATES = [
   /\.auth\.getUser\(\)[\s\S]{0,400}?if \([^)]*!user[^)]*\) (?:\{\s*)?return NextResponse\.json\([^;]*status: 401/,
   /if \(!isCronRequest\(request\)\) \{\s*return NextResponse\.json\([^;]*status: 401/,
   /= verifyQuoWebhook\([^;]*;\s*if \(!verification\.isValid\) \{[\s\S]{0,200}?status: 401/,
+  /if \(!verifyZernioWebhook\(request\.headers, body\)\) \{\s*return NextResponse\.json\([^;]*status: 401/,
 ];
 
 const API_DIR = path.resolve(__dirname, '../../app/api');

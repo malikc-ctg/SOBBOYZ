@@ -4,7 +4,8 @@ import { requireRole } from '@/lib/api-auth';
 import { logAudit } from '@/lib/audit';
 import { createServiceClient } from '@/lib/supabase/server';
 import { ContentError, NOT_FOUND, failure, isId } from '@/lib/content/access';
-import { STAGES, cleanTags, filesById } from '@/lib/content/library';
+import { STAGES, cleanTags } from '@/lib/content/files';
+import { filesById } from '@/lib/content/library';
 import { POST_COLUMNS, type ContentPost } from '@/lib/content/posts';
 import { removeDeletedFiles } from '@/lib/content/sync';
 
@@ -79,6 +80,18 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       .eq('status', 'ready');
     if (error?.code === '23503') throw new ContentError('That job no longer exists');
     if (error) throw error;
+    if (jobId !== undefined && jobId !== file.job_id) {
+      await logAudit({
+        actorId: auth.id,
+        actorEmail: auth.email,
+        actorRole: auth.role,
+        action: 'content.file_job_changed',
+        entityType: 'media_asset',
+        entityId: params.id,
+        oldValues: { job_id: file.job_id },
+        newValues: { job_id: jobId },
+      });
+    }
     return NextResponse.json({ file: (await filesById(service, [params.id])).get(params.id) });
   } catch (error) {
     return failure(error, 'Could not save the change');

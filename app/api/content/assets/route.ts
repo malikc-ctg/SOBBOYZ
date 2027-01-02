@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { requireRole } from '@/lib/api-auth';
 import { createServiceClient } from '@/lib/supabase/server';
 import { CONTENT_ROLES, failure, isContentStaff, isId } from '@/lib/content/access';
-import { STAGES, searchLibrary, type Stage } from '@/lib/content/library';
+import { STAGES, type Stage } from '@/lib/content/files';
+import { searchLibrary } from '@/lib/content/library';
 
 export const dynamic = 'force-dynamic';
 

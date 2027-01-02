@@ -4,7 +4,7 @@ import { ContentError } from './access';
 import { POST_COLUMNS, takeBack, type ContentPost } from './posts';
 
 export interface ConsentResult {
-  /** Scheduled posts that were turned back into drafts. */
+  /** Posts that had not gone out and were turned back into drafts. */
   takenBack: string[];
   /** Posts that could not be stopped, and why. */
   notStopped: { post: string; reason: string }[];
@@ -15,9 +15,9 @@ export interface ConsentResult {
 const nameOf = (post: ContentPost) => post.title || post.caption.slice(0, 60) || 'Untitled post';
 
 /**
- * Records the client's answer. A "no" also takes back scheduled posts that use
- * footage of the job. It is saved first: from then on the database refuses to
- * send anything new with that footage.
+ * Records the client's answer. A "no" also takes back posts with footage of the
+ * job that have not gone out. It is saved first: from then on the database
+ * refuses to send anything new with that footage.
  */
 export async function setConsent(
   service: SupabaseClient,
@@ -44,7 +44,7 @@ export async function setConsent(
     .from('content_posts')
     .select(POST_COLUMNS)
     .eq('origin', 'app')
-    .in('status', ['sending', 'scheduled', 'publishing', 'published', 'partial']);
+    .or('status.eq.sending,zernio_post_id.not.is.null');
   if (posts.error) throw posts.error;
 
   for (const post of (posts.data ?? []) as unknown as ContentPost[]) {
@@ -52,7 +52,7 @@ export async function setConsent(
     if (!used.some((id) => id && ids.has(id))) continue;
     if (post.status === 'published' || post.status === 'partial') {
       result.alreadyOut.push(nameOf(post));
-    } else if (post.status === 'scheduled') {
+    } else if (post.status === 'scheduled' || post.status === 'failed' || post.status === 'cancelled') {
       try {
         await takeBack(service, post);
         result.takenBack.push(nameOf(post));

@@ -6,8 +6,7 @@ import { logAudit } from '@/lib/audit';
 import { createServiceClient } from '@/lib/supabase/server';
 import { CONTENT_ROLES, STORAGE_MISSING, isAssignedToJob, isContentStaff } from '@/lib/content/access';
 import { ASSET_COLUMNS, finishUpload, goodParts, markAborted, type MediaAsset } from '@/lib/content/assets';
-import { MAX_FILE_BYTES, PART_BYTES, fileType, partCount } from '@/lib/content/files';
-import { STAGES, cleanTags } from '@/lib/content/library';
+import { MAX_FILE_BYTES, PART_BYTES, STAGES, cleanTags, fileType, partCount } from '@/lib/content/files';
 import { abortUpload, createUpload, isStorageConfigured, isUploadGone, listParts } from '@/lib/content/r2';
 
 export const dynamic = 'force-dynamic';

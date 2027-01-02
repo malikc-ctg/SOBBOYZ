@@ -1,10 +1,8 @@
 /** Finding footage: search, previews and what each file may be used for. Server only. */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Stage } from './files';
 import type { PostFile } from './post-rules';
 import { isStorageConfigured, signPreview } from './r2';
-
-export const STAGES = ['before', 'during', 'after', 'final', 'other'] as const;
-export type Stage = (typeof STAGES)[number];
 
 export interface LibraryFile extends PostFile {
   stage: Stage;
@@ -68,12 +66,3 @@ export async function filesById(service: SupabaseClient, ids: (string | null)[])
   }
   return found;
 }
-
-const TAG_LIMIT = 20;
-
-/** Lower case, single spaces, no duplicates: "Oven " and "oven" are one tag. */
-export const cleanTags = (tags: string[]): string[] =>
-  Array.from(new Set(tags.map((tag) => tag.trim().replace(/\s+/g, ' ').toLowerCase().slice(0, 40)).filter(Boolean))).slice(
-    0,
-    TAG_LIMIT
-  );
