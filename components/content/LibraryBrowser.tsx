@@ -14,7 +14,7 @@ import type { useLibrary } from './useLibrary';
 
 const STAGE_OPTIONS = [{ value: '', label: 'All' }, ...STAGES.map((stage) => ({ value: stage, label: STAGE_NAMES[stage] }))];
 const KIND_OPTIONS = [
-  { value: '', label: 'Videos and photos' },
+  { value: '', label: 'Any type' },
   { value: 'video', label: 'Videos' },
   { value: 'image', label: 'Photos' },
 ];
@@ -38,7 +38,10 @@ export function LibraryFilters({
   return (
     <div className="space-y-3">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden
+        />
         <Input
           type="search"
           value={text}
@@ -49,8 +52,8 @@ export function LibraryFilters({
         />
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
-        <Chips label="Stage" options={STAGE_OPTIONS} value={stage} onChange={onStage} />
-        {onKind && <Chips label="Kind" options={KIND_OPTIONS} value={kind} onChange={onKind} />}
+        <Chips label="Stage" options={STAGE_OPTIONS} value={stage} onChange={onStage} oneRow />
+        {onKind && <Chips label="Kind" options={KIND_OPTIONS} value={kind} onChange={onKind} oneRow />}
       </div>
     </div>
   );

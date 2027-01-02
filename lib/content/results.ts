@@ -7,12 +7,12 @@ interface Measured {
   metrics: Metrics;
 }
 
+/** Each is null when no platform reported it (yet), which is something else than 0. */
 export interface Totals {
-  views: number;
-  /** Null when none of the platforms reports it. */
+  views: number | null;
   reach: number | null;
   /** Likes, comments, shares and saves together. */
-  engagement: number;
+  engagement: number | null;
 }
 
 const value = (metrics: Metrics, name: string) => metrics?.[name] ?? 0;
@@ -22,14 +22,16 @@ export const reachOf = (metrics: Metrics) =>
   metrics?.reach == null || (metrics.reach === 0 && value(metrics, 'views') > 0) ? null : metrics.reach;
 
 export function totalsOf(targets: Measured[]): Totals {
-  const totals: Totals = { views: 0, reach: null, engagement: 0 };
-  for (const { metrics } of targets) {
-    totals.views += value(metrics, 'views');
-    for (const name of ['likes', 'comments', 'shares', 'saves']) totals.engagement += value(metrics, name);
-    const reach = reachOf(metrics);
-    if (reach !== null) totals.reach = (totals.reach ?? 0) + reach;
-  }
-  return totals;
+  const sum = (counts: (number | null | undefined)[]) => {
+    const known = counts.filter((count) => count != null);
+    return known.length ? known.reduce((total, count) => total + count, 0) : null;
+  };
+  const all = targets.map(({ metrics }) => metrics);
+  return {
+    views: sum(all.map((metrics) => metrics?.views)),
+    reach: sum(all.map(reachOf)),
+    engagement: sum(['likes', 'comments', 'shares', 'saves'].flatMap((name) => all.map((metrics) => metrics?.[name]))),
+  };
 }
 
 /** Platforms in these numbers that report reach, so the screen can say whose reach it is. */
@@ -57,7 +59,7 @@ export function findStandouts<Post extends { published_at: string | null; target
   const views = new Map<string, number[]>();
   for (const { targets } of posts) {
     for (const { platform, metrics } of targets) {
-      if (metrics) views.set(platform, [...(views.get(platform) ?? []), value(metrics, 'views')]);
+      if (metrics?.views != null) views.set(platform, [...(views.get(platform) ?? []), value(metrics, 'views')]);
     }
   }
   const average = (platform: string) => {

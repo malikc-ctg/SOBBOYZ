@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { api } from '@/lib/content/api';
 import type { ConsentResult } from '@/lib/content/consent';
+import { cn } from '@/lib/utils';
 
 /** Whether a client agreed that footage of their job may be used for marketing. */
 export function JobPermission({
@@ -58,7 +59,9 @@ export function JobPermission({
       <Dialog open={asking !== null} onOpenChange={(open) => !open && !busy && setAsking(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{asking ? `Did the client of ${job.number} say yes?` : `Block the footage of ${job.number}?`}</DialogTitle>
+            <DialogTitle>
+              {asking ? `Did the client of ${job.number} say yes?` : `Block the footage of ${job.number}?`}
+            </DialogTitle>
             <DialogDescription>
               {asking
                 ? 'Record it only after the client agreed that footage of their property may be posted.'
@@ -82,8 +85,7 @@ export function JobPermission({
             </Button>
             <Button
               type="button"
-              variant={asking ? 'default' : 'destructive'}
-              className="h-11 md:h-9"
+              className={cn('h-11 md:h-9', !asking && 'bg-red-700 text-white hover:bg-red-800')}
               disabled={busy}
               onClick={save}
             >
@@ -103,10 +105,7 @@ export function JobPermission({
           {result && (
             <div className="space-y-4 text-sm">
               <Posts title="Taken back, now drafts" posts={result.takenBack} />
-              <Posts
-                title="Could not be stopped"
-                posts={result.notStopped.map(({ post, reason }) => `${post}: ${reason}`)}
-              />
+              <Posts title="Could not be stopped" posts={result.notStopped.map(({ post, reason }) => `${post}: ${reason}`)} />
               <Posts title="Already public: remove them on each platform yourself" posts={result.alreadyOut} />
             </div>
           )}

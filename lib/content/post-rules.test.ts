@@ -63,9 +63,7 @@ describe('what stops a post', () => {
 
   it('refuses iPhone photo formats that no platform takes', () => {
     const heic = photo('a', { content_type: 'image/heic', original_filename: 'IMG_1.heic' });
-    expect(problems({ media_ids: ['a'] }, heic)).toEqual([
-      'IMG_1.heic: platforms do not take HEIC photos. Export it as JPEG.',
-    ]);
+    expect(problems({ media_ids: ['a'] }, heic)).toEqual(['IMG_1.heic: platforms do not take HEIC photos. Export it as JPEG.']);
   });
 
   it('knows the limits of each platform', () => {
@@ -95,9 +93,7 @@ describe('what stops a post', () => {
       { platform: 'facebook', accountId: 'b', caption: null },
       { platform: 'tiktok', accountId: 'c', caption: null },
     ];
-    expect(problems({ caption: long, platforms: own }, file('video'))).toEqual([
-      'The TikTok caption is 3 characters too long.',
-    ]);
+    expect(problems({ caption: long, platforms: own }, file('video'))).toEqual(['The TikTok caption is 3 characters too long.']);
   });
 
   it('wants time to send the file', () => {
@@ -109,7 +105,12 @@ describe('what stops a post', () => {
 
 describe('the request to Zernio', () => {
   const describePost = (change: Partial<PostContent>, media: PostFile[], cover: string | null = null) =>
-    describeForZernio(post(change), media.map((one) => ({ file: one, url: `https://z/${one.id}` })), cover, 'key') as any;
+    describeForZernio(
+      post(change),
+      media.map((one) => ({ file: one, url: `https://z/${one.id}` })),
+      cover,
+      'key'
+    ) as any;
 
   it('posts a vertical video under 90 seconds as a Reel on Facebook, anything else as a video', () => {
     const facebook = (change: Partial<PostFile>) =>
@@ -130,10 +131,10 @@ describe('the request to Zernio', () => {
   });
 
   it('leaves video settings out of photo posts', () => {
-    const { platforms, mediaItems } = describePost(
-      { platforms: on('instagram', 'tiktok'), media_ids: ['a', 'b'] },
-      [photo('a'), photo('b')]
-    );
+    const { platforms, mediaItems } = describePost({ platforms: on('instagram', 'tiktok'), media_ids: ['a', 'b'] }, [
+      photo('a'),
+      photo('b'),
+    ]);
     expect(platforms[0].platformOptions).toEqual({});
     expect(platforms[1].platformOptions).not.toHaveProperty('allowDuet');
     expect(mediaItems.map((item: any) => item.url)).toEqual(['https://z/a', 'https://z/b']);

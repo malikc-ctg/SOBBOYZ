@@ -62,11 +62,19 @@ export function suggestTime(day: string, now = new Date()): Date {
 }
 
 /** Formats a YYYY-MM-DD day, for example "Mon, Jan 5". */
-export const formatDay = (day: string, options: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }) =>
-  new Intl.DateTimeFormat('en-CA', { ...options, timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));
+export const formatDay = (
+  day: string,
+  options: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }
+) => new Intl.DateTimeFormat('en-CA', { ...options, timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));
 
+/** For example "6:00 PM", which never breaks over two lines. */
 export const formatTime = (date: Date | string) =>
-  new Intl.DateTimeFormat('en-US', { timeZone: ZONE, hour: 'numeric', minute: '2-digit' }).format(new Date(date));
+  new Intl.DateTimeFormat('en-US', { timeZone: ZONE, hour: 'numeric', minute: '2-digit' })
+    .format(new Date(date))
+    .replace(/\s/, '\u00a0');
+
+/** For tight places: 6 PM instead of 6:00 PM. */
+export const formatTimeShort = (date: Date | string) => formatTime(date).replace(':00', '');
 
 /** For example "Mon, Jan 5, 6:00 PM". */
 export const formatWhen = (date: Date | string) => `${formatDay(torontoDay(date))}, ${formatTime(date)}`;

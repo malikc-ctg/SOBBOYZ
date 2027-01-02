@@ -229,10 +229,7 @@ async function prepare(service: SupabaseClient, post: Outgoing): Promise<Record<
   if (post.send_payload) return post.send_payload;
 
   const files = await filesById(service, [...post.media_ids, post.cover_asset_id]);
-  const { data, error } = await service
-    .from('media_assets')
-    .select('id, object_key')
-    .in('id', Array.from(files.keys()));
+  const { data, error } = await service.from('media_assets').select('id, object_key').in('id', Array.from(files.keys()));
   if (error) throw error;
   const keys = new Map((data ?? []).map((row) => [row.id as string, row.object_key as string]));
 
@@ -264,11 +261,7 @@ async function prepare(service: SupabaseClient, post: Outgoing): Promise<Record<
 }
 
 /** Changes the post only while this same approval is still being sent. */
-async function updateOutgoing(
-  service: SupabaseClient,
-  post: Outgoing,
-  change: Record<string, unknown>
-): Promise<Outgoing> {
+async function updateOutgoing(service: SupabaseClient, post: Outgoing, change: Record<string, unknown>): Promise<Outgoing> {
   const { data, error } = await service
     .from('content_posts')
     .update(change)
@@ -316,11 +309,9 @@ async function deliver(service: SupabaseClient, post: Outgoing): Promise<void> {
   try {
     await applyZernioPost(service, await createOnce(service, post));
   } catch (error) {
-    const final =
-      error instanceof ContentError || isRuleError(error) || (error instanceof ZernioError && !error.uncertain);
+    const final = error instanceof ContentError || isRuleError(error) || (error instanceof ZernioError && !error.uncertain);
     if (!final) console.error('Sending a post was interrupted', error);
-    const message =
-      final || error instanceof ZernioError ? (error as Error).message : 'The sending was interrupted';
+    const message = final || error instanceof ZernioError ? (error as Error).message : 'The sending was interrupted';
     const { error: unsaved } = await service
       .from('content_posts')
       .update(final ? { status: 'failed', last_error: message } : { last_error: message })

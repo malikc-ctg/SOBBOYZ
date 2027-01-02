@@ -13,7 +13,8 @@ describe('totals', () => {
     expect(totalsOf(real)).toEqual({ views: 455, reach: 129, engagement: 6 });
     expect(reachPlatforms(real)).toEqual(['instagram']);
     expect(totalsOf([real[2]])).toEqual({ views: 139, reach: null, engagement: 0 });
-    expect(totalsOf([{ platform: 'youtube', metrics: null }])).toEqual({ views: 0, reach: null, engagement: 0 });
+    expect(totalsOf([{ platform: 'youtube', metrics: null }])).toEqual({ views: null, reach: null, engagement: null });
+    expect(totalsOf([{ platform: 'youtube', metrics: null }, real[0]])).toEqual({ views: 140, reach: 129, engagement: 0 });
   });
 });
 
@@ -30,9 +31,7 @@ describe('standouts', () => {
       ...[100, 100, 100, 100, 600].map((views, i) => post(`ig${i}`, 'instagram', views)),
       ...[9000, 9000, 9000, 9000, 9000].map((views, i) => post(`tt${i}`, 'tiktok', views)),
     ];
-    expect(findStandouts(posts, since)).toEqual([
-      { post: posts[4], platform: 'instagram', views: 600, times: 3 },
-    ]);
+    expect(findStandouts(posts, since)).toEqual([{ post: posts[4], platform: 'instagram', views: 600, times: 3 }]);
   });
 
   it('say nothing about a handful of posts or old ones', () => {

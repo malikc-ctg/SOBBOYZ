@@ -75,7 +75,11 @@ export async function POST(request: Request) {
   const resume = async (asset: MediaAsset) => {
     try {
       const parts = goodParts(asset, await listParts(asset.object_key, asset.upload_id));
-      return answer(asset, parts.map((p) => p.partNumber), true);
+      return answer(
+        asset,
+        parts.map((p) => p.partNumber),
+        true
+      );
     } catch (error) {
       if (!isUploadGone(error)) throw error;
       // Storage dropped the upload: it either finished, or expired and starts over.

@@ -11,7 +11,11 @@ const SIGN_BATCH = 6;
 const STALL_MS = 60_000;
 
 export class UploadError extends Error {
-  constructor(message: string, public status = 0, public missingParts?: number[]) {
+  constructor(
+    message: string,
+    public status = 0,
+    public missingParts?: number[]
+  ) {
     super(message);
     this.name = 'UploadError';
   }
@@ -49,9 +53,7 @@ const MIB = 1024 * 1024;
 export async function fingerprintFile(file: Blob): Promise<string> {
   const size = file.size;
   const samples =
-    size <= 3 * MIB
-      ? [file]
-      : [0, Math.floor((size - MIB) / 2), size - MIB].map((start) => file.slice(start, start + MIB));
+    size <= 3 * MIB ? [file] : [0, Math.floor((size - MIB) / 2), size - MIB].map((start) => file.slice(start, start + MIB));
   const bytes = await new Blob([`${size}:`, ...samples]).arrayBuffer();
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');

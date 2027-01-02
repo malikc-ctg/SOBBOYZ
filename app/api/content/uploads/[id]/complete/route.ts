@@ -25,10 +25,7 @@ export async function POST(_request: Request, { params }: { params: { id: string
   try {
     const result = await finishUpload(service, asset);
     if (result.status === 'incomplete') {
-      return NextResponse.json(
-        { error: 'Some parts are missing', missingParts: result.missingParts },
-        { status: 409 }
-      );
+      return NextResponse.json({ error: 'Some parts are missing', missingParts: result.missingParts }, { status: 409 });
     }
     if (result.status === 'gone') {
       await markAborted(service, asset.id);

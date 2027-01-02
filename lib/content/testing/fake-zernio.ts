@@ -238,9 +238,17 @@ export class FakeZernio {
       const upload = this.uploads.get(item.url.split('/').pop());
       if (!upload?.done) throw new Refusal(400, 'media_not_found', 'The file was not uploaded');
     }
-    const accounts = body.platforms.map((leg: Json) => leg.accountId).sort().join();
+    const accounts = body.platforms
+      .map((leg: Json) => leg.accountId)
+      .sort()
+      .join();
     const twin = this.posts.find(
-      (post) => post.content === body.content && post.platforms.map((leg: Json) => leg.accountId).sort().join() === accounts
+      (post) =>
+        post.content === body.content &&
+        post.platforms
+          .map((leg: Json) => leg.accountId)
+          .sort()
+          .join() === accounts
     );
     if (twin) throw new Refusal(409, 'duplicate_content', 'Posted before', { existingPostId: twin.id });
 

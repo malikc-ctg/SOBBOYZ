@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { useMe } from '@/components/content/Me';
 import { Problem } from '@/components/content/parts';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/content/api';
@@ -12,6 +13,7 @@ import { suggestTime } from '@/lib/content/time';
 
 /** Starts a draft with the files and day in the address, and opens it. */
 export default function NewPostPage() {
+  const { isAdmin } = useMe();
   const router = useRouter();
   const params = useSearchParams();
   const [problem, setProblem] = useState('');
@@ -58,15 +60,16 @@ export default function NewPostPage() {
 
   useEffect(() => {
     here.current = true;
-    if (!started.current) {
+    if (isAdmin && !started.current) {
       started.current = true;
       void create();
     }
     return () => {
       here.current = false;
     };
-  }, [create]);
+  }, [create, isAdmin]);
 
+  if (!isAdmin) return <Problem>Only an admin can write a post.</Problem>;
   if (problem) {
     return (
       <Problem

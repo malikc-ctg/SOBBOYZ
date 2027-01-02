@@ -97,9 +97,7 @@ async function syncResults(service: SupabaseClient, since: Date): Promise<void> 
   const accounts = (await listAccounts()).filter((account) => isPlatform(account.platform));
   if (!accounts.length) return;
   const ids = accounts.map((account) => account.id).slice(0, 25);
-  const rows = (await listMetrics(ids, since, new Date())).filter(
-    (row) => row.syncStatus === 'synced' && row.platformPostId
-  );
+  const rows = (await listMetrics(ids, since, new Date())).filter((row) => row.syncStatus === 'synced' && row.platformPostId);
 
   const byZernioId = await postsByZernioId(service, rows);
   const strangers = Array.from(new Set(rows.flatMap((row) => row.postId ?? []))).filter((id) => !byZernioId.has(id));
@@ -131,8 +129,7 @@ async function syncResults(service: SupabaseClient, since: Date): Promise<void> 
     for (const post of data ?? []) byPlatformId.set(post.outside_key, post.id);
   }
 
-  const postOf = (row: ZernioMetricRow) =>
-    (row.postId && byZernioId.get(row.postId)) || byPlatformId.get(keyOf(row));
+  const postOf = (row: ZernioMetricRow) => (row.postId && byZernioId.get(row.postId)) || byPlatformId.get(keyOf(row));
   const results = new Map<string, Record<string, unknown>>();
   for (const row of rows) {
     const postId = postOf(row);
@@ -155,7 +152,9 @@ async function syncResults(service: SupabaseClient, since: Date): Promise<void> 
   }
 
   // Posts made elsewhere have no file here, so they borrow the platform's picture.
-  const pictures = new Map(rows.flatMap((row) => (row.postId && row.post?.thumbnailUrl ? [[row.postId, row.post.thumbnailUrl]] : [])));
+  const pictures = new Map(
+    rows.flatMap((row) => (row.postId && row.post?.thumbnailUrl ? [[row.postId, row.post.thumbnailUrl]] : []))
+  );
   await forEach(Array.from(pictures), async ([zernioId, url]) => {
     const { error } = await service
       .from('content_posts')
@@ -182,7 +181,10 @@ async function postsByPlatformId(service: SupabaseClient, rows: ZernioMetricRow[
     const { data, error } = await service
       .from('content_post_targets')
       .select('post_id, platform, platform_post_id')
-      .in('platform_post_id', batch.map((row) => row.platformPostId!));
+      .in(
+        'platform_post_id',
+        batch.map((row) => row.platformPostId!)
+      );
     if (error) throw error;
     for (const target of data ?? []) found.set(`${target.platform}:${target.platform_post_id}`, target.post_id);
   }
@@ -200,9 +202,7 @@ export async function alertFailures(service: SupabaseClient): Promise<void> {
     .in('origin', ['app', 'zernio'])
     .is('failure_alerted_at', null);
   if (error) throw error;
-  const recent = (data ?? []).filter(
-    (post) => Date.parse(post.scheduled_for ?? post.approved_at ?? '') > daysAgo(3).getTime()
-  );
+  const recent = (data ?? []).filter((post) => Date.parse(post.scheduled_for ?? post.approved_at ?? '') > daysAgo(3).getTime());
   if (!recent.length) return;
 
   const { data: admins } = await service.from('profiles').select('email').eq('role', 'admin');

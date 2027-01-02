@@ -28,7 +28,7 @@ export function PostList({ posts, empty }: { posts: PostCard[]; empty: string })
                   <StatusTag status={post.status} />
                 </span>
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Platforms platforms={post.platforms.map(({ platform }) => platform)} />
+                  <Platforms of={post.platforms} />
                   <span className="truncate">{when ? formatWhen(when) : 'No time set'}</span>
                 </span>
                 {(post.last_error || post.review_note) && (

@@ -46,7 +46,7 @@ export function useLibrary(filter: { q?: string; stage?: string; kind?: string }
 
   useMissingPreviews(data?.files, (id) => {
     api<Found>(`/assets?ids=${id}`)
-      .then((made) => change((files) => files.map((file) => (file.id === id ? made.files[0] ?? file : file))))
+      .then((made) => change((files) => files.map((file) => (file.id === id ? (made.files[0] ?? file) : file))))
       .catch(() => {});
   });
 
@@ -73,7 +73,14 @@ export function useLibrary(filter: { q?: string; stage?: string; kind?: string }
       loadingMore,
       loadMore,
       reload,
-      replace: (file: LibraryFile) => change((files) => files.map((other) => (other.id === file.id ? file : other))),
+      /** Shows a changed file. Permission belongs to the job, so its other files change along. */
+      replace: (file: LibraryFile) =>
+        change((files) =>
+          files.map((other) => {
+            if (other.id === file.id) return file;
+            return file.job_id && other.job_id === file.job_id ? { ...other, consent: file.consent } : other;
+          })
+        ),
       remove: (id: string) => change((files) => files.filter((other) => other.id !== id), 1),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

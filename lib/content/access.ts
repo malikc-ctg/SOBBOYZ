@@ -42,7 +42,11 @@ export async function isAssignedToJob(
 
 /** An expected refusal, worded for the person on screen. */
 export class ContentError extends Error {
-  constructor(message: string, readonly status = 422, readonly problems?: string[]) {
+  constructor(
+    message: string,
+    readonly status = 422,
+    readonly problems?: string[]
+  ) {
     super(message);
     this.name = 'ContentError';
   }
@@ -62,8 +66,7 @@ export function failure(error: unknown, fallback: string): NextResponse {
   return NextResponse.json({ error: fallback }, { status: 500 });
 }
 
-export const STORAGE_MISSING = () =>
-  NextResponse.json({ error: 'File storage is not set up yet' }, { status: 503 });
+export const STORAGE_MISSING = () => NextResponse.json({ error: 'File storage is not set up yet' }, { status: 503 });
 
 export const ZERNIO_MISSING = () => NextResponse.json({ error: 'Zernio is not connected yet' }, { status: 503 });
 

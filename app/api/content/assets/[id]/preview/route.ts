@@ -14,7 +14,12 @@ const Measures = z.object({
   width: z.coerce.number().int().positive().max(100_000),
   height: z.coerce.number().int().positive().max(100_000),
   // Photos have no duration.
-  durationMs: z.coerce.number().int().positive().max(24 * 60 * 60_000).optional(),
+  durationMs: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(24 * 60 * 60_000)
+    .optional(),
 });
 
 /** Saves the small picture the browser made of a file, and the file's measures. Only once per file. */

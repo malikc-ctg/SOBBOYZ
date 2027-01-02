@@ -33,8 +33,7 @@ export const nameOfPost = (post: Pick<ContentPost, 'title' | 'caption'>) =>
   post.title.trim() || post.caption.trim().split('\n')[0] || 'Untitled post';
 
 /** When the post goes out or went out, if that is known. */
-export const timeOfPost = (post: Pick<ContentPost, 'scheduled_for' | 'published_at'>) =>
-  post.published_at ?? post.scheduled_for;
+export const timeOfPost = (post: Pick<ContentPost, 'scheduled_for' | 'published_at'>) => post.published_at ?? post.scheduled_for;
 
 /** What someone should do about a waiting post, most urgent first. */
 const URGENCY: PostStatus[] = ['failed', 'partial', 'sending', 'in_review', 'changes_requested', 'cancelled', 'draft'];

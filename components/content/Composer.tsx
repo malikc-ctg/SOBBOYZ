@@ -16,6 +16,7 @@ import { api, type ApiError } from '@/lib/content/api';
 import type { LibraryFile } from '@/lib/content/library';
 import {
   PLATFORMS,
+  byPlatform,
   TITLE_LIMIT,
   findProblems,
   footageWithoutJob,
@@ -74,7 +75,8 @@ export function Composer({
   const [busy, setBusy] = useState(false);
   const player = useRef<HTMLVideoElement>(null);
 
-  const know = (found: LibraryFile[]) => setFiles((current) => new Map([...Array.from(current), ...found.map((file) => [file.id, file] as const)]));
+  const know = (found: LibraryFile[]) =>
+    setFiles((current) => new Map([...Array.from(current), ...found.map((file) => [file.id, file] as const)]));
   const pick = (ids: string[]) => ids.flatMap((id) => files.get(id) ?? []);
 
   const media = pick(content.media_ids);
@@ -155,7 +157,7 @@ export function Composer({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-black tracking-tight">{post.status === 'draft' ? 'Draft' : 'Post'}</h1>
+        <h1 className="text-2xl font-black tracking-tight">Post</h1>
         <StatusTag status={post.status} />
         <span className="text-xs text-muted-foreground" role="status">
           {SAVE_STATE[state]}
@@ -172,17 +174,20 @@ export function Composer({
       {state === 'failed' && (
         <Problem
           action={
-            <span className="flex gap-2">
-              <Button type="button" size="sm" variant="outline" onClick={() => void save().catch(() => {})}>
+            problem?.status === 409 ? (
+              <Button type="button" variant="outline" className="h-11 md:h-9" onClick={() => void onMoved()}>
+                Load their version
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" className="h-11 md:h-9" onClick={() => void save().catch(() => {})}>
                 Save again
               </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => void onMoved()}>
-                Reload
-              </Button>
-            </span>
+            )
           }
         >
-          {problem}
+          {problem?.status === 409
+            ? 'Someone else changed this post. Copy the words you want to keep before you load their version.'
+            : problem?.message}
         </Problem>
       )}
 
@@ -192,7 +197,7 @@ export function Composer({
         className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:items-start"
       >
         <div className="space-y-4">
-          <div className="mx-auto w-full max-w-[19rem] overflow-hidden rounded-2xl border border-border bg-black">
+          <div className="mx-auto w-full max-w-[13rem] overflow-hidden rounded-2xl border border-border bg-black sm:max-w-[19rem]">
             {video ? (
               <MediaView ref={player} file={video} className="aspect-[9/16] w-full" />
             ) : media.length ? (
@@ -258,7 +263,7 @@ export function Composer({
                         change({
                           platforms: on
                             ? content.platforms.filter((target) => target.accountId !== account.id)
-                            : [...content.platforms, newTarget(account.platform, account.id)],
+                            : [...content.platforms, newTarget(account.platform, account.id)].sort(byPlatform),
                         })
                       }
                       className={cn(
@@ -377,8 +382,7 @@ export function Composer({
 
           <Section title="Footage">
             <p className="text-sm text-muted-foreground">
-              Choose the raw clips this was cut from. That checks the clients’ permission and shows later which footage
-              performs.
+              Choose the raw clips this was cut from. That checks the clients’ permission and shows later which footage performs.
             </p>
             <ul className="flex flex-wrap gap-2">
               {content.source_ids.map((id) => {
@@ -402,9 +406,12 @@ export function Composer({
                       type="button"
                       aria-label={`Leave out ${file?.original_filename ?? 'the deleted file'}`}
                       onClick={() => change({ source_ids: content.source_ids.filter((other) => other !== id) })}
-                      className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-popover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      // The button is larger than it looks, for thumbs.
+                      className="group absolute -right-4 -top-4 flex h-11 w-11 items-center justify-center focus-visible:outline-none"
                     >
-                      <X className="h-3.5 w-3.5" aria-hidden />
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-popover group-hover:border-primary group-focus-visible:ring-2 group-focus-visible:ring-ring">
+                        <X className="h-3.5 w-3.5" aria-hidden />
+                      </span>
                     </button>
                   </li>
                 );
@@ -426,7 +433,13 @@ export function Composer({
                 job={{ id, number: file.job_number ?? 'this job' }}
                 allowed={file.consent}
                 canChange
-                onChanged={(consent) => know(Array.from(files.values()).filter((one) => one.job_id === id).map((one) => ({ ...one, consent })))}
+                onChanged={(consent) =>
+                  know(
+                    Array.from(files.values())
+                      .filter((one) => one.job_id === id)
+                      .map((one) => ({ ...one, consent }))
+                  )
+                }
               />
             ))}
             {strangers.length > 0 && (
@@ -464,7 +477,12 @@ export function Composer({
               {(
                 [
                   ['comments', 'Allow comments'],
-                  ...(video ? ([['duets', 'Allow duets'], ['stitches', 'Allow stitches']] as const) : []),
+                  ...(video
+                    ? ([
+                        ['duets', 'Allow duets'],
+                        ['stitches', 'Allow stitches'],
+                      ] as const)
+                    : []),
                   ['ownBrand', 'This post promotes Sea of Blue'],
                 ] as const
               ).map(([name, label]) => (
@@ -482,8 +500,7 @@ export function Composer({
                     {label}
                     {name === 'ownBrand' && (
                       <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
-                        TikTok asks for this when a video advertises your own business, and labels it “Promotional
-                        content”.
+                        TikTok asks for this when a video advertises your own business, and labels it “Promotional content”.
                       </span>
                     )}
                   </Label>
@@ -494,54 +511,59 @@ export function Composer({
         </div>
       </fieldset>
 
-      <div className="os-glass-popover sticky bottom-2 z-20 space-y-2 rounded-xl border border-border bg-popover p-3 shadow-lg">
-        {problems.length > 0 && (
-          <details className="text-sm" open={problems.length <= 2}>
-            <summary className="cursor-pointer font-semibold">
-              {problems.length === 1 ? 'One thing is missing' : `${problems.length} things are missing`}
-            </summary>
-            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
-              {problems.map((one) => (
-                <li key={one}>{one}</li>
-              ))}
-            </ul>
-          </details>
-        )}
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" size="icon" variant="ghost" className="mr-auto h-11 w-11" aria-label="More">
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" side="top">
-              <DropdownMenuItem className="min-h-11" onSelect={duplicate}>
-                <Copy className="h-4 w-4" /> Duplicate
-              </DropdownMenuItem>
-              <DropdownMenuItem className="min-h-11" onSelect={() => setAsking('delete')}>
-                <Trash2 className="h-4 w-4" /> Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {post.status === 'in_review' ? (
-            <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={() => setAsking('changes')}>
-              Ask for changes
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11"
-              disabled={busy}
-              onClick={() => step({ action: 'submit' }, 'It now waits for approval')}
-            >
-              Ask for approval
-            </Button>
+      {/* Always at the lower edge of the screen: the margins undo the padding of the admin pages, and need "!" against space-y. */}
+      <div className="bottom-bar os-glass-popover sticky bottom-0 z-20 -mx-4 !-mb-4 border-t border-border bg-popover shadow-lg md:mx-0 md:!-mb-6 md:rounded-t-xl md:border-x lg:!-mb-8">
+        <div className="space-y-2 p-3 max-md:px-4">
+          {problems.length > 0 && (
+            <details className="text-sm" open={problems.length <= 2}>
+              <summary className="cursor-pointer font-semibold">
+                {problems.length === 1 ? 'One thing is missing' : `${problems.length} things are missing`}
+              </summary>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
+                {problems.map((one) => (
+                  <li key={one}>{one}</li>
+                ))}
+              </ul>
+            </details>
           )}
-          <Button type="button" className="h-11" disabled={busy || problems.length > 0} onClick={() => setAsking('approve')}>
-            {busy && <Loader2 className="animate-spin" />}
-            {content.scheduled_for ? 'Approve and schedule' : 'Approve and post'}
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" size="icon" variant="ghost" className="mr-auto h-11 w-11" aria-label="More">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" side="top">
+                <DropdownMenuItem className="min-h-11" onSelect={duplicate}>
+                  <Copy className="h-4 w-4" /> Duplicate
+                </DropdownMenuItem>
+                <DropdownMenuItem className="min-h-11" onSelect={() => setAsking('delete')}>
+                  <Trash2 className="h-4 w-4" /> Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {post.status === 'in_review' ? (
+              <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={() => setAsking('changes')}>
+                Ask for changes
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11"
+                disabled={busy}
+                onClick={() => step({ action: 'submit' }, 'It now waits for approval')}
+              >
+                Ask for approval
+              </Button>
+            )}
+            <Button type="button" className="h-11" disabled={busy || problems.length > 0} onClick={() => setAsking('approve')}>
+              {busy && <Loader2 className="animate-spin" />}
+              <span>
+                Approve<span className="max-sm:sr-only"> and {content.scheduled_for ? 'schedule' : 'post'}</span>
+              </span>
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -555,7 +577,13 @@ export function Composer({
             <DialogTitle>What should change?</DialogTitle>
             <DialogDescription>The note stays on the post until it is sent for approval again.</DialogDescription>
           </DialogHeader>
-          <Textarea aria-label="What should change" rows={5} maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
+          <Textarea
+            aria-label="What should change"
+            rows={5}
+            maxLength={1000}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
           <DialogFooter className="gap-2">
             <Button type="button" variant="ghost" className="h-11 md:h-9" onClick={() => setAsking(null)}>
               Cancel
@@ -678,7 +706,7 @@ function Count({ text, limit, hint }: { text: string; limit: number; hint: strin
   return (
     <p className="flex justify-between gap-3 text-xs text-muted-foreground">
       <span>{hint}</span>
-      <span className={cn('shrink-0 tabular-nums', over && 'font-bold text-red-700 dark:text-red-300')}>
+      <span className={cn('shrink-0 tabular-nums', over && 'font-bold text-red-700 [.dark_&]:text-red-300')}>
         {text.length.toLocaleString('en-CA')} / {limit.toLocaleString('en-CA')}
       </span>
     </p>
@@ -740,7 +768,7 @@ function When({ value, onChange }: { value: string; onChange: (moment: string) =
           type="date"
           value={day}
           min={torontoDay(new Date())}
-          className="h-11 w-44 dark:[color-scheme:dark]"
+          className="h-11 w-44 [.dark_&]:[color-scheme:dark]"
           onChange={(event) => set(event.target.value, time)}
         />
       </div>
@@ -750,7 +778,7 @@ function When({ value, onChange }: { value: string; onChange: (moment: string) =
           id="post-time"
           type="time"
           value={time}
-          className="h-11 w-36 dark:[color-scheme:dark]"
+          className="h-11 w-36 [.dark_&]:[color-scheme:dark]"
           onChange={(event) => set(day, event.target.value)}
         />
       </div>
@@ -780,7 +808,7 @@ function Cover({
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium">Cover</p>
         {chosen && (
-          <Button type="button" variant="link" className="h-9 px-0 text-foreground underline" onClick={onClear}>
+          <Button type="button" variant="link" className="h-11 px-0 text-foreground underline md:h-9" onClick={onClear}>
             Let the platform choose
           </Button>
         )}

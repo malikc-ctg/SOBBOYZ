@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { STATUS, nameOfPost, timeOfPost } from '@/lib/content/status';
-import { addDays, formatDay, formatTime, torontoDay } from '@/lib/content/time';
+import { addDays, formatDay, formatTimeShort, torontoDay } from '@/lib/content/time';
 import type { PostCard } from '@/lib/content/views';
 import { cn } from '@/lib/utils';
 import { Picture, PlatformIcon } from './parts';
 
 const DAYS = 14;
-const SHOWN = 3;
+/** More frames than this would be too small to press. */
+const FRAMES = 3;
 
 /** The next two weeks as a strip of film: one frame per day, and every empty frame is a gap to fill. */
 export function GoingOut({ today, posts, canWrite }: { today: string; posts: PostCard[]; canWrite: boolean }) {
@@ -23,24 +24,32 @@ export function GoingOut({ today, posts, canWrite }: { today: string; posts: Pos
     <ol className="os-recessed -mx-4 flex snap-x gap-1 overflow-x-auto px-4 py-3 md:mx-0 md:rounded-xl md:px-3">
       {Array.from({ length: DAYS }, (_, index) => addDays(today, index)).map((day) => {
         const all = (byDay.get(day) ?? []).sort((a, b) => timeOfPost(a)!.localeCompare(timeOfPost(b)!));
+        const shown = all.length > FRAMES ? FRAMES - 1 : all.length;
         return (
           <li key={day} className="w-[5.25rem] shrink-0 snap-start space-y-1.5 lg:w-auto lg:min-w-0 lg:flex-1">
-            <p className={cn('text-center text-[11px] font-semibold', day === today ? 'text-foreground' : 'text-muted-foreground')}>
+            <p
+              className={cn('text-center text-[11px] font-semibold', day === today ? 'text-foreground' : 'text-muted-foreground')}
+            >
               {day === today ? 'Today' : formatDay(day, { weekday: 'short' })}{' '}
               <span className="tabular-nums">{Number(day.slice(8))}</span>
             </p>
-            <div className={cn('flex aspect-[9/16] flex-col gap-0.5 overflow-hidden rounded-md', day === today && 'ring-2 ring-primary')}>
+            <div
+              className={cn(
+                'flex aspect-[9/16] flex-col gap-0.5 overflow-hidden rounded-md',
+                day === today && 'ring-2 ring-primary'
+              )}
+            >
               {all.length ? (
                 <>
-                  {all.slice(0, SHOWN).map((post) => (
+                  {all.slice(0, shown).map((post) => (
                     <Frame key={post.id} post={post} />
                   ))}
-                  {all.length > SHOWN && (
+                  {all.length > shown && (
                     <Link
                       href={`/sobadmin/content/posts?month=${day.slice(0, 7)}`}
-                      className="flex h-6 shrink-0 items-center justify-center bg-card text-[11px] font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      className="flex h-11 shrink-0 items-center justify-center bg-card text-[11px] font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
-                      {all.length - SHOWN} more
+                      {all.length - shown} more
                     </Link>
                   )}
                 </>
@@ -67,7 +76,7 @@ export function GoingOut({ today, posts, canWrite }: { today: string; posts: Pos
 }
 
 function Frame({ post }: { post: PostCard }) {
-  const time = formatTime(timeOfPost(post)!);
+  const time = formatTimeShort(timeOfPost(post)!);
   const { label } = STATUS[post.status];
   const routine = post.status === 'scheduled' || post.status === 'published';
   return (

@@ -66,8 +66,8 @@ function Uploader({ jobId }: { jobId: string }) {
         ))}
       </div>
       <p className="text-xs text-muted-foreground">
-        If an upload is interrupted, choose the same file again and it continues where it stopped. On iPhone, pick from
-        Files: the Photo Library can convert a video, which restarts the upload.
+        If an upload is interrupted, choose the same file again and it continues where it stopped. On iPhone, pick from Files: the
+        Photo Library can convert a video, which restarts the upload.
       </p>
       <UploadList />
     </div>
@@ -91,7 +91,13 @@ function Files({ jobId }: { jobId: string }) {
         const href = `/api/content/assets/${file.id}/url`;
         return (
           <li key={file.id} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
-            <a href={href} target="_blank" rel="noreferrer" className="relative block aspect-[3/4]" aria-label={`Open ${file.original_filename}`}>
+            <a
+              href={href}
+              target="_blank"
+              rel="noreferrer"
+              className="relative block aspect-[3/4]"
+              aria-label={`Open ${file.original_filename}`}
+            >
               <Picture src={file.preview_url} kind={file.kind} />
               <Overlay className="absolute left-1.5 top-1.5">{STAGE_NAMES[file.stage]}</Overlay>
             </a>

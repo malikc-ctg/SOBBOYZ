@@ -23,9 +23,7 @@ export async function GET(request: Request) {
 
     const clients = text
       ? await Promise.all(
-          ['full_name', 'company_name'].map((column) =>
-            service.from('customers').select('id').ilike(column, pattern).limit(50)
-          )
+          ['full_name', 'company_name'].map((column) => service.from('customers').select('id').ilike(column, pattern).limit(50))
         )
       : [];
     const clientIds = clients.flatMap((found) => (found.data ?? []).map((row) => row.id));

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { AlertCircle, Film, Image as ImageIcon, LockKeyhole } from 'lucide-react';
 import { STAGE_NAMES, type Stage } from '@/lib/content/files';
 import type { LibraryFile } from '@/lib/content/library';
-import { platformName, type PostStatus } from '@/lib/content/post-rules';
+import { byPlatform, platformName, type PostStatus } from '@/lib/content/post-rules';
 import { STATUS, formatLength, type Tone } from '@/lib/content/status';
 import { cn } from '@/lib/utils';
 
@@ -29,24 +29,26 @@ export function PlatformIcon({ platform, className }: { platform: string; classN
 }
 
 /** The platforms of a post as icons, with their names for screen readers and on hover. */
-export function Platforms({ platforms, className }: { platforms: string[]; className?: string }) {
+export function Platforms({ of, className }: { of: { platform: string }[]; className?: string }) {
+  const platforms = [...of].sort(byPlatform).map(({ platform }) => platform);
   const names = platforms.map(platformName).join(', ');
   return (
     <span title={names} className="inline-flex items-center gap-1.5">
       <span className="sr-only">{names}</span>
-      {platforms.map((platform) => (
-        <PlatformIcon key={platform} platform={platform} className={className} />
+      {platforms.map((platform, index) => (
+        <PlatformIcon key={index} platform={platform} className={className} />
       ))}
     </span>
   );
 }
 
+// Written as [.dark_&] because the app's Tailwind setup does not apply "dark:" classes.
 const TONES: Record<Tone, string> = {
   quiet: 'border-border bg-muted text-muted-foreground',
-  todo: 'border-amber-600/35 bg-amber-500/15 text-amber-900 dark:text-amber-200',
-  busy: 'border-sky-600/35 bg-sky-500/15 text-sky-900 dark:text-sky-200',
-  good: 'border-emerald-600/35 bg-emerald-500/15 text-emerald-900 dark:text-emerald-200',
-  bad: 'border-red-600/40 bg-red-500/15 text-red-900 dark:text-red-200',
+  todo: 'border-amber-600/35 bg-amber-500/15 text-amber-900 [.dark_&]:text-amber-200',
+  busy: 'border-sky-600/35 bg-sky-500/15 text-sky-900 [.dark_&]:text-sky-200',
+  good: 'border-emerald-600/35 bg-emerald-500/15 text-emerald-900 [.dark_&]:text-emerald-200',
+  bad: 'border-red-600/40 bg-red-500/15 text-red-900 [.dark_&]:text-red-200',
 };
 
 export function Tag({ tone = 'quiet', className, children }: { tone?: Tone; className?: string; children: React.ReactNode }) {
@@ -72,7 +74,15 @@ export function StatusTag({ status, className }: { status: PostStatus; className
 }
 
 /** A message about something wrong, readable in every theme. */
-export function Problem({ children, action, className }: { children: React.ReactNode; action?: React.ReactNode; className?: string }) {
+export function Problem({
+  children,
+  action,
+  className,
+}: {
+  children: React.ReactNode;
+  action?: React.ReactNode;
+  className?: string;
+}) {
   return (
     <div
       role="alert"
@@ -85,7 +95,15 @@ export function Problem({ children, action, className }: { children: React.React
   );
 }
 
-export function PageTitle({ title, children, actions }: { title: string; children?: React.ReactNode; actions?: React.ReactNode }) {
+export function PageTitle({
+  title,
+  children,
+  actions,
+}: {
+  title: string;
+  children?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div className="min-w-0">
@@ -110,7 +128,7 @@ export function Section({
 }) {
   return (
     <section className={cn('min-w-0 space-y-3', className)} aria-label={title}>
-      <div className="flex min-h-6 items-baseline justify-between gap-3">
+      <div className="flex min-h-6 flex-wrap items-baseline justify-between gap-x-3">
         <h2 className="text-base font-bold">{title}</h2>
         {aside && <div className="text-xs text-muted-foreground">{aside}</div>}
       </div>
@@ -121,7 +139,12 @@ export function Section({
 
 export function Empty({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground', className)}>
+    <div
+      className={cn(
+        'rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground',
+        className
+      )}
+    >
       {children}
     </div>
   );
@@ -203,11 +226,7 @@ export function FileCard({
       )}
     >
       <span className="relative block aspect-[3/4] overflow-hidden bg-muted">
-        <Picture
-          src={file.preview_url}
-          kind={file.kind}
-          className="transition-transform duration-300 group-hover:scale-[1.03]"
-        />
+        <Picture src={file.preview_url} kind={file.kind} className="transition-transform duration-300 group-hover:scale-[1.03]" />
         <span className="absolute inset-x-1.5 top-1.5 flex items-start justify-between gap-1">
           {file.stage === 'other' ? <span /> : <Overlay>{STAGE_NAMES[file.stage as Stage]}</Overlay>}
           {chosen && (
@@ -216,7 +235,7 @@ export function FileCard({
             </span>
           )}
         </span>
-        <span className="absolute inset-x-1.5 bottom-1.5 flex items-end justify-between gap-1">
+        <span className="absolute inset-x-1.5 bottom-1.5 flex flex-wrap-reverse items-end justify-between gap-1">
           {file.job_id && !file.consent ? (
             <Overlay>
               <LockKeyhole className="h-3 w-3 shrink-0" aria-hidden />

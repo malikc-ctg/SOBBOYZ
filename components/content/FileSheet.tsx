@@ -44,7 +44,7 @@ export function FileSheet({
   onDeleted: (id: string) => void;
 }) {
   const me = useMe();
-  const { data, error, setData } = useApi<{ file: LibraryFile; posts: ContentPost[] }>(`/assets/${id}`);
+  const { data, error, setData, reload } = useApi<{ file: LibraryFile; posts: ContentPost[] }>(`/assets/${id}`);
   const [saving, setSaving] = useState(false);
   const file = data?.file;
   const canEdit = me.isAdmin || file?.uploaded_by === me.id;
@@ -79,7 +79,8 @@ export function FileSheet({
       <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-md">
         <div className="space-y-1 p-4 pr-12">
           <SheetTitle className="break-all text-base">{file?.original_filename ?? 'File'}</SheetTitle>
-          <SheetDescription className="text-xs">
+          {/* This font squeezes "1.1" together until it reads as 11. */}
+          <SheetDescription className="text-xs [font-kerning:none]">
             {file &&
               [
                 formatBytes(file.size_bytes),
@@ -116,7 +117,11 @@ export function FileSheet({
                     job={{ id: file.job_id, number: file.job_number ?? 'this job' }}
                     allowed={file.consent}
                     canChange={me.isAdmin}
-                    onChanged={(consent) => show({ ...file, consent })}
+                    onChanged={(consent) => {
+                      show({ ...file, consent });
+                      // A "no" may have taken posts back, which the list below shows.
+                      void reload();
+                    }}
                   />
                 ) : (
                   <p className="text-xs text-muted-foreground">
@@ -152,7 +157,9 @@ export function FileSheet({
               <div className="flex flex-wrap gap-2 border-t border-border pt-4">
                 {me.isAdmin && (
                   <Button asChild className="h-11 md:h-9">
-                    <Link href={`/sobadmin/content/posts/new?${file.stage === 'final' || file.kind === 'image' ? 'media' : 'source'}=${file.id}`}>
+                    <Link
+                      href={`/sobadmin/content/posts/new?${file.stage === 'final' || file.kind === 'image' ? 'media' : 'source'}=${file.id}`}
+                    >
                       <PenSquare /> {file.stage === 'final' || file.kind === 'image' ? 'Post this' : 'Use in a post'}
                     </Link>
                   </Button>
@@ -173,16 +180,13 @@ export function FileSheet({
                       <AlertDialogHeader>
                         <AlertDialogTitle>Delete this file for good?</AlertDialogTitle>
                         <AlertDialogDescription>
-                          The original of {file.original_filename} is erased and cannot be brought back. Posts that are
-                          already public stay online.
+                          The original of {file.original_filename} is erased and cannot be brought back. Posts that are already
+                          public stay online.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter className="gap-2">
                         <AlertDialogCancel className="h-11 md:h-9">Keep it</AlertDialogCancel>
-                        <AlertDialogAction
-                          className="h-11 bg-red-700 text-white hover:bg-red-800 md:h-9"
-                          onClick={remove}
-                        >
+                        <AlertDialogAction className="h-11 bg-red-700 text-white hover:bg-red-800 md:h-9" onClick={remove}>
                           Delete for good
                         </AlertDialogAction>
                       </AlertDialogFooter>

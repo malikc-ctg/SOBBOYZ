@@ -335,6 +335,7 @@ export const WORKSPACES: WorkspaceConfig[] = [
         id: 'content-performance',
         href: '/sobadmin/content/performance',
         label: 'Performance',
+        shortLabel: 'Stats',
         description: 'Views, reach & engagement per post and per clip',
         icon: BarChart3,
         group: 'Content',

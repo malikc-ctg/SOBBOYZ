@@ -123,11 +123,13 @@ function Best({ best }: { best: HomeData['best'] }) {
               <Picture src={post.preview_url} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-2xl font-black leading-tight">{times.toFixed(1)}×</span>
+              <span className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
+                <span className="text-2xl font-black leading-tight text-foreground">{times.toFixed(1)}×</span>
+                your {platformName(platform)} average
+              </span>
               <span className="block truncate text-sm font-semibold">{nameOfPost(post)}</span>
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <PlatformIcon platform={platform} className="h-3 w-3" />
-                {formatCount(views)} views, against your {platformName(platform)} average
+                <PlatformIcon platform={platform} className="h-3 w-3" /> {formatCount(views)} views
               </span>
             </span>
           </Link>
@@ -144,7 +146,10 @@ function Files({ title, files, empty, stage }: { title: string; files: LibraryFi
     <Section
       title={title}
       aside={
-        <Link href={library} className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4 md:min-h-0">
+        <Link
+          href={library}
+          className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4 md:min-h-0"
+        >
           Open the library
         </Link>
       }

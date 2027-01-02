@@ -32,9 +32,9 @@ export interface UploadedPart {
 export function isStorageConfigured(): boolean {
   return Boolean(
     (process.env.R2_ENDPOINT || process.env.R2_ACCOUNT_ID) &&
-      process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY &&
-      process.env.R2_BUCKET
+    process.env.R2_ACCESS_KEY_ID &&
+    process.env.R2_SECRET_ACCESS_KEY &&
+    process.env.R2_BUCKET
   );
 }
 
@@ -65,20 +65,16 @@ export function isUploadGone(error: unknown): boolean {
 
 export async function createUpload(key: string, contentType: string): Promise<string> {
   const { client, Bucket } = storage();
-  const result = await client.send(
-    new CreateMultipartUploadCommand({ Bucket, Key: key, ContentType: contentType })
-  );
+  const result = await client.send(new CreateMultipartUploadCommand({ Bucket, Key: key, ContentType: contentType }));
   if (!result.UploadId) throw new Error('Storage did not return an upload id');
   return result.UploadId;
 }
 
 export async function signPart(key: string, uploadId: string, partNumber: number): Promise<string> {
   const { client, Bucket } = storage();
-  return getSignedUrl(
-    client,
-    new UploadPartCommand({ Bucket, Key: key, UploadId: uploadId, PartNumber: partNumber }),
-    { expiresIn: LINK_SECONDS }
-  );
+  return getSignedUrl(client, new UploadPartCommand({ Bucket, Key: key, UploadId: uploadId, PartNumber: partNumber }), {
+    expiresIn: LINK_SECONDS,
+  });
 }
 
 export async function listParts(key: string, uploadId: string): Promise<UploadedPart[]> {
@@ -86,9 +82,7 @@ export async function listParts(key: string, uploadId: string): Promise<Uploaded
   const parts: UploadedPart[] = [];
   let marker: string | undefined;
   do {
-    const page = await client.send(
-      new ListPartsCommand({ Bucket, Key: key, UploadId: uploadId, PartNumberMarker: marker })
-    );
+    const page = await client.send(new ListPartsCommand({ Bucket, Key: key, UploadId: uploadId, PartNumberMarker: marker }));
     for (const part of page.Parts ?? []) {
       parts.push({ partNumber: part.PartNumber!, size: part.Size ?? 0, etag: part.ETag! });
     }
@@ -105,9 +99,7 @@ export async function completeUpload(key: string, uploadId: string, parts: Uploa
       Key: key,
       UploadId: uploadId,
       MultipartUpload: {
-        Parts: [...parts]
-          .sort((a, b) => a.partNumber - b.partNumber)
-          .map((p) => ({ PartNumber: p.partNumber, ETag: p.etag })),
+        Parts: [...parts].sort((a, b) => a.partNumber - b.partNumber).map((p) => ({ PartNumber: p.partNumber, ETag: p.etag })),
       },
     })
   );
@@ -152,11 +144,10 @@ export async function signDownload(key: string, filename: string, asAttachment: 
 export async function signPreview(key: string): Promise<string> {
   const { client, Bucket } = storage();
   const hour = LINK_SECONDS * 1000;
-  return getSignedUrl(
-    client,
-    new GetObjectCommand({ Bucket, Key: key, ResponseCacheControl: 'private, max-age=3600' }),
-    { expiresIn: 2 * LINK_SECONDS, signingDate: new Date(Math.floor(Date.now() / hour) * hour) }
-  );
+  return getSignedUrl(client, new GetObjectCommand({ Bucket, Key: key, ResponseCacheControl: 'private, max-age=3600' }), {
+    expiresIn: 2 * LINK_SECONDS,
+    signingDate: new Date(Math.floor(Date.now() / hour) * hour),
+  });
 }
 
 export async function putPreview(key: string, jpeg: Buffer): Promise<void> {

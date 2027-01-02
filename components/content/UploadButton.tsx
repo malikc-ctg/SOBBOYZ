@@ -41,8 +41,10 @@ export function UploadButton(props: ButtonProps) {
 
   const start = () => {
     add(files, { jobId: job?.id ?? null, stage: stage!, tags });
+    // The next batch starts from nothing, so that it cannot end up at this job by mistake.
     setOpen(false);
     setFiles([]);
+    setJob(null);
     setStage(null);
     setTags([]);
   };
@@ -79,7 +81,9 @@ export function UploadButton(props: ButtonProps) {
             className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="text-sm font-semibold">
-              {files.length ? `${files.length} ${files.length === 1 ? 'file' : 'files'}, ${formatBytes(size)}` : 'Choose videos or photos'}
+              {files.length
+                ? `${files.length} ${files.length === 1 ? 'file' : 'files'}, ${formatBytes(size)}`
+                : 'Choose videos or photos'}
             </span>
             <span className="text-xs text-muted-foreground">
               {files.length ? 'Choose others' : 'or drop them anywhere on this page'}
@@ -96,8 +100,8 @@ export function UploadButton(props: ButtonProps) {
             <TagInput id="upload-tags" value={tags} onChange={setTags} />
           </div>
           <p className="text-xs text-muted-foreground">
-            If an upload is interrupted, choose the same file again and it continues where it stopped. On iPhone, pick
-            from Files: the Photo Library can convert a video, which restarts the upload.
+            If an upload is interrupted, choose the same file again and it continues where it stopped. On iPhone, pick from Files:
+            the Photo Library can convert a video, which restarts the upload.
           </p>
 
           <DialogFooter className="gap-2">

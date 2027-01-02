@@ -51,10 +51,13 @@ async function addPost(caption: string, when: Date, numbers?: Numbers, platform 
      values ('zernio', $1, $2, $3, $4, $5) returning id`,
     [numbers ? 'published' : 'scheduled', caption, `z-${caption}`, when, numbers ? when : null]
   );
-  await sql(
-    `insert into content_post_targets (post_id, platform, account_id, status, metrics) values ($1, $2, $3, $4, $5)`,
-    [id, platform, `acc-${platform}`, numbers ? 'published' : 'pending', numbers ?? null]
-  );
+  await sql(`insert into content_post_targets (post_id, platform, account_id, status, metrics) values ($1, $2, $3, $4, $5)`, [
+    id,
+    platform,
+    `acc-${platform}`,
+    numbers ? 'published' : 'pending',
+    numbers ?? null,
+  ]);
   return id as string;
 }
 

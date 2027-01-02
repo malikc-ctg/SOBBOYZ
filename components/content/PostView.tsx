@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { api } from '@/lib/content/api';
 import type { LibraryFile } from '@/lib/content/library';
-import { captionFor, platformName, type ContentPost } from '@/lib/content/post-rules';
+import { byPlatform, captionFor, platformName, type ContentPost } from '@/lib/content/post-rules';
 import { reachOf } from '@/lib/content/results';
 import { formatCount, legStatus, nameOfPost, timeOfPost } from '@/lib/content/status';
 import { formatWhen } from '@/lib/content/time';
@@ -131,7 +131,13 @@ export function PostView({
             </Button>
           )}
           {ours && (
-            <Button type="button" variant="outline" className="h-11 md:h-9" disabled={busy !== null} onClick={() => act('duplicate')}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 md:h-9"
+              disabled={busy !== null}
+              onClick={() => act('duplicate')}
+            >
               {busy === 'duplicate' ? <Loader2 className="animate-spin" /> : <Copy />} Duplicate
             </Button>
           )}
@@ -139,7 +145,7 @@ export function PostView({
       )}
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:items-start">
-        <div className="mx-auto w-full max-w-[19rem] overflow-hidden rounded-2xl border border-border bg-black">
+        <div className="mx-auto w-full max-w-[13rem] overflow-hidden rounded-2xl border border-border bg-black sm:max-w-[19rem]">
           {media[0]?.kind === 'video' ? (
             <MediaView file={media[0]} className="aspect-[9/16] w-full" />
           ) : media.length ? (
@@ -155,7 +161,7 @@ export function PostView({
           <Section title="Platforms">
             {post.targets.length ? (
               <ul className="space-y-3">
-                {post.targets.map((target) => (
+                {[...post.targets].sort(byPlatform).map((target) => (
                   <Leg key={target.account_id} leg={target} />
                 ))}
               </ul>
@@ -213,7 +219,8 @@ export function PostView({
               ? [
                   people.created && `Written by ${people.created}`,
                   people.submitted && `sent for approval by ${people.submitted}`,
-                  people.approved && `approved by ${people.approved}${post.approved_at ? `, ${formatWhen(post.approved_at)}` : ''}`,
+                  people.approved &&
+                    `approved by ${people.approved}${post.approved_at ? `, ${formatWhen(post.approved_at)}` : ''}`,
                 ]
                   .filter(Boolean)
                   .join(', ')
@@ -233,7 +240,13 @@ export function PostView({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
-            <Button type="button" variant="ghost" className="h-11 md:h-9" disabled={busy !== null} onClick={() => setAsking(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-11 md:h-9"
+              disabled={busy !== null}
+              onClick={() => setAsking(false)}
+            >
               Leave it scheduled
             </Button>
             <Button type="button" className="h-11 md:h-9" disabled={busy !== null} onClick={() => act('take_back')}>
@@ -268,7 +281,7 @@ function Leg({ leg }: { leg: ContentPost['targets'][number] }) {
           </a>
         )}
       </div>
-      {leg.error && <p className="break-words text-sm text-red-900 dark:text-red-200">{leg.error}</p>}
+      {leg.error && <p className="break-words text-sm text-red-900 [.dark_&]:text-red-200">{leg.error}</p>}
       {leg.metrics ? (
         <>
           <dl className="grid grid-cols-3 gap-x-4 gap-y-3 sm:grid-cols-6">
@@ -284,9 +297,7 @@ function Leg({ leg }: { leg: ContentPost['targets'][number] }) {
               );
             })}
           </dl>
-          {leg.metrics_synced_at && (
-            <p className="text-xs text-muted-foreground">Counted {formatWhen(leg.metrics_synced_at)}</p>
-          )}
+          {leg.metrics_synced_at && <p className="text-xs text-muted-foreground">Counted {formatWhen(leg.metrics_synced_at)}</p>}
         </>
       ) : (
         leg.status === 'published' && <p className="text-xs text-muted-foreground">No numbers from the platform yet.</p>

@@ -6,8 +6,7 @@ import { connectWebhook, hasWebhook, isZernioConfigured } from '@/lib/content/ze
 
 export const dynamic = 'force-dynamic';
 
-const webhookUrl = () =>
-  `${(process.env.NEXT_PUBLIC_APP_URL || 'https://seaofblue.app').replace(/\/$/, '')}/api/webhooks/zernio`;
+const webhookUrl = () => `${(process.env.NEXT_PUBLIC_APP_URL || 'https://seaofblue.app').replace(/\/$/, '')}/api/webhooks/zernio`;
 
 /** Which connections are in place. Never answers with a key, only whether it is there. */
 export async function GET() {

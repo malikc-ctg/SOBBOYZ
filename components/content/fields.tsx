@@ -19,6 +19,7 @@ export function Chips<Value extends string>({
   onChange,
   disabled,
   showLabel = false,
+  oneRow = false,
 }: {
   label: string;
   options: { value: Value; label: React.ReactNode }[];
@@ -26,14 +27,21 @@ export function Chips<Value extends string>({
   onChange: (value: Value) => void;
   disabled?: boolean;
   showLabel?: boolean;
+  /** On a phone: one row to swipe through, from edge to edge of the page, instead of several. */
+  oneRow?: boolean;
 }) {
   const name = useId();
   return (
-    <fieldset disabled={disabled} className="min-w-0">
+    <fieldset disabled={disabled} className="min-w-0 max-w-full">
       <legend className={showLabel ? 'mb-1.5 text-sm font-medium' : 'sr-only'}>{label}</legend>
-      <div className="flex flex-wrap gap-1.5">
+      <div
+        className={cn(
+          'flex flex-wrap gap-1.5',
+          oneRow && 'max-md:-mx-4 max-md:-my-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:py-1'
+        )}
+      >
         {options.map((option) => (
-          <label key={option.value} className={disabled ? 'opacity-60' : 'cursor-pointer'}>
+          <label key={option.value} className={cn('relative shrink-0', disabled ? 'opacity-60' : 'cursor-pointer')}>
             <input
               type="radio"
               name={name}
@@ -53,7 +61,12 @@ export function Chips<Value extends string>({
 
 const STAGE_OPTIONS = STAGES.map((stage) => ({ value: stage, label: STAGE_NAMES[stage] }));
 
-export function StageChips(props: { value: Stage | null; onChange: (stage: Stage) => void; disabled?: boolean; showLabel?: boolean }) {
+export function StageChips(props: {
+  value: Stage | null;
+  onChange: (stage: Stage) => void;
+  disabled?: boolean;
+  showLabel?: boolean;
+}) {
   return <Chips label="What does it show?" options={STAGE_OPTIONS} {...props} />;
 }
 
@@ -124,15 +137,18 @@ export function JobPicker({
           disabled={disabled}
           className="h-11 w-full justify-between font-normal"
         >
-          <span className="truncate">
-            {value ? [value.job_number, value.customer_name].filter(Boolean).join(' · ') : none}
-          </span>
+          <span className="truncate">{value ? [value.job_number, value.customer_name].filter(Boolean).join(' · ') : none}</span>
           <ChevronsUpDown className="opacity-60" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] p-0">
         <Command shouldFilter={false}>
-          <CommandInput value={text} onValueChange={setText} placeholder="Job number, client or address" className="text-base md:text-sm" />
+          <CommandInput
+            value={text}
+            onValueChange={setText}
+            placeholder="Job number, client or address"
+            className="text-base md:text-sm"
+          />
           <CommandList>
             {error ? (
               <p className="p-4 text-sm">{error}</p>
@@ -201,22 +217,25 @@ export function TagInput({
       {value.map((tag) => (
         <span key={tag} className="inline-flex items-center rounded-full bg-muted pl-2.5 text-xs font-medium">
           {tag}
-          <button
-            type="button"
-            disabled={disabled}
-            aria-label={`Remove tag ${tag}`}
-            className="rounded-full p-1.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => onChange(value.filter((other) => other !== tag))}
-          >
-            <X className="h-3 w-3" />
-          </button>
+          {disabled ? (
+            <span className="h-6 w-2.5" />
+          ) : (
+            <button
+              type="button"
+              aria-label={`Remove tag ${tag}`}
+              className="rounded-full p-1.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => onChange(value.filter((other) => other !== tag))}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
         </span>
       ))}
       <input
         id={id}
         value={text}
         disabled={disabled}
-        placeholder={value.length ? '' : 'oven, grout, move out'}
+        placeholder={value.length ? '' : disabled ? 'No tags' : 'oven, grout, move out'}
         className="h-8 min-w-24 flex-1 bg-transparent px-1 text-base outline-none placeholder:text-muted-foreground md:text-sm"
         onChange={(event) => (event.target.value.includes(',') ? add(event.target.value) : setText(event.target.value))}
         onKeyDown={(event) => {

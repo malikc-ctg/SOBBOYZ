@@ -45,18 +45,11 @@ export async function markReady(service: SupabaseClient, id: string): Promise<vo
 }
 
 export async function markAborted(service: SupabaseClient, id: string): Promise<void> {
-  const { error } = await service
-    .from('media_assets')
-    .update({ status: 'aborted' })
-    .eq('id', id)
-    .eq('status', 'uploading');
+  const { error } = await service.from('media_assets').update({ status: 'aborted' }).eq('id', id).eq('status', 'uploading');
   if (error) throw error;
 }
 
-export type FinishResult =
-  | { status: 'ready' }
-  | { status: 'incomplete'; missingParts: number[] }
-  | { status: 'gone' };
+export type FinishResult = { status: 'ready' } | { status: 'incomplete'; missingParts: number[] } | { status: 'gone' };
 
 /**
  * Joins the parts into the final object, after checking that every part is there

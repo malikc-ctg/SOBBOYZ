@@ -10,7 +10,7 @@ import { Empty, PageTitle, Platforms, Problem, Section, StatusTag } from '@/comp
 import { useApi, useSync } from '@/components/content/useApi';
 import { Button } from '@/components/ui/button';
 import { STATUS, nameOfPost, timeOfPost, type Tone } from '@/lib/content/status';
-import { addDays, formatDay, formatTime, monthGrid, torontoDay } from '@/lib/content/time';
+import { addDays, formatDay, formatTimeShort, monthGrid, torontoDay } from '@/lib/content/time';
 import type { PostCard, SyncState } from '@/lib/content/views';
 import { cn } from '@/lib/utils';
 
@@ -134,7 +134,9 @@ export default function PostsPage() {
                     </time>
                     {isAdmin && day >= today && <AddPost day={day} className="h-7 w-7" />}
                   </div>
-                  {byDay.get(day)?.map((post) => <CalendarPost key={post.id} post={post} />)}
+                  {byDay.get(day)?.map((post) => (
+                    <CalendarPost key={post.id} post={post} />
+                  ))}
                 </li>
               ))}
             </ul>
@@ -198,11 +200,11 @@ function CalendarPost({ post, roomy }: { post: PostCard; roomy?: boolean }) {
         roomy ? 'min-h-11 space-y-1 p-2.5' : 'px-1.5 py-1'
       )}
     >
-      <span className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground">
-        <span className="whitespace-nowrap tabular-nums">{formatTime(timeOfPost(post)!)}</span>
-        <Platforms platforms={post.platforms.map(({ platform }) => platform)} className="h-3 w-3" />
+      <span className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[11px] text-muted-foreground">
+        <span className="whitespace-nowrap tabular-nums">{formatTimeShort(timeOfPost(post)!)}</span>
+        <Platforms of={post.platforms} className="h-3 w-3" />
       </span>
-      <span className={cn('block truncate font-medium', roomy ? 'text-sm' : 'text-xs')}>{nameOfPost(post)}</span>
+      <span className={cn('mt-0.5 block truncate font-medium', roomy ? 'text-sm' : 'text-xs')}>{nameOfPost(post)}</span>
       {(roomy || unusual) && <StatusTag status={post.status} className={cn(!roomy && 'mt-0.5 px-1.5 py-0 text-[10px]')} />}
     </Link>
   );

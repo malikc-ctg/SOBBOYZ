@@ -78,7 +78,10 @@ export function useMissingPreviews(files: LibraryFile[] | undefined, onMade: (id
       for (let file = next(); file; file = next()) {
         const { id } = file;
         tried.add(id);
-        await savePreview(file).then(() => here.current && latest.current.onMade(id), () => {});
+        await savePreview(file).then(
+          () => here.current && latest.current.onMade(id),
+          () => {}
+        );
       }
       busy.current = false;
     };

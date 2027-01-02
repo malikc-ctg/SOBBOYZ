@@ -18,6 +18,12 @@ export const isPlatform = (value: string): value is Platform => Object.hasOwn(PL
 
 export const platformName = (platform: string) => (isPlatform(platform) ? PLATFORMS[platform].name : platform);
 
+/** For sorting, so that the platforms stand in the same order everywhere. */
+export const byPlatform = (a: { platform: string }, b: { platform: string }) => {
+  const order = Object.keys(PLATFORMS);
+  return order.indexOf(a.platform) - order.indexOf(b.platform);
+};
+
 export interface PostTarget {
   platform: Platform;
   accountId: string;
@@ -128,8 +134,7 @@ const MAX_SEND_BYTES = 5 * 1024 * MB;
 export const captionFor = (post: Pick<PostContent, 'caption'>, target: Pick<PostTarget, 'caption'>) =>
   target.caption ?? post.caption;
 
-const pick = (files: PostFiles, ids: (string | null)[]) =>
-  ids.flatMap((id) => (id && files.get(id) ? [files.get(id)!] : []));
+const pick = (files: PostFiles, ids: (string | null)[]) => ids.flatMap((id) => (id && files.get(id) ? [files.get(id)!] : []));
 
 /**
  * The footage whose origin must be known: the chosen clips, or the posted files

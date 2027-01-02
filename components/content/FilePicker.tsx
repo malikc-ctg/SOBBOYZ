@@ -98,4 +98,9 @@ export const only = (chosen: LibraryFile[], file: LibraryFile) => (chosen[0]?.id
 
 /** What can be posted together: one video, or several photos. */
 export const forPost = (chosen: LibraryFile[], file: LibraryFile) =>
-  file.kind === 'video' ? only(chosen, file) : toggle(chosen.filter((other) => other.kind === 'image'), file);
+  file.kind === 'video'
+    ? only(chosen, file)
+    : toggle(
+        chosen.filter((other) => other.kind === 'image'),
+        file
+      );

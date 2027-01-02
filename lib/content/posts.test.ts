@@ -321,9 +321,9 @@ describe('client permission', () => {
     expect((await approve(await draft({ media_ids: [final], source_ids: [clip] }))).post.status).toBe('scheduled');
     // A cover is footage too.
     const cover = await addFile({ kind: 'image' });
-    expect(
-      (await approve(await draft({ media_ids: [final], source_ids: [clip], cover_asset_id: cover }))).problems
-    ).toEqual([unclear]);
+    expect((await approve(await draft({ media_ids: [final], source_ids: [clip], cover_asset_id: cover }))).problems).toEqual([
+      unclear,
+    ]);
   });
 
   it('takes scheduled posts back when permission is withdrawn', async () => {
@@ -673,9 +673,7 @@ describe('the daily catch-up', () => {
     await cronRun();
     const posts = await sql(`select origin, thumbnail_url, metrics from content_posts p
       join content_post_targets t on t.post_id = p.id`);
-    expect(posts).toEqual([
-      { origin: 'zernio', thumbnail_url: 'https://cdn.test/1.jpg', metrics: { views: 10, likes: 1 } },
-    ]);
+    expect(posts).toEqual([{ origin: 'zernio', thumbnail_url: 'https://cdn.test/1.jpg', metrics: { views: 10, likes: 1 } }]);
   });
 
   it('still alerts and cleans up when Zernio is down, and says so', async () => {

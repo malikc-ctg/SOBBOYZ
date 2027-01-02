@@ -41,7 +41,7 @@ const same = (a: PostContent, b: PostContent) => JSON.stringify(contentOf(a)) ==
 export function useDraft(initial: ContentPost) {
   const [content, setContent] = useState(() => contentOf(initial));
   const [state, setState] = useState<SaveState>('saved');
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<ApiError | null>(null);
 
   const latest = useRef(content);
   const stored = useRef({ version: initial.version, content });
@@ -88,7 +88,7 @@ export function useDraft(initial: ContentPost) {
         return answer.post.version;
       } catch (error) {
         unanswered.current.push(wanted);
-        setProblem((error as Error).message);
+        setProblem(error as ApiError);
         setState('failed');
         throw error;
       }

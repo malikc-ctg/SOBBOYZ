@@ -220,7 +220,7 @@ export function UploadList({ className }: { className?: string }) {
                 </Button>
               )}
               {item.status === 'done' ? (
-                <CheckCircle2 className="m-3 h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                <CheckCircle2 className="m-3 h-5 w-5 text-emerald-600 [.dark_&]:text-emerald-400" aria-hidden />
               ) : (
                 <Button
                   type="button"
@@ -258,7 +258,8 @@ export function UploadTray() {
   return (
     <section
       aria-label="Uploads"
-      className="os-glass-popover fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg md:inset-x-auto md:bottom-4 md:right-4 md:w-96"
+      // Above the buttons at the lower edge of a screen that has them.
+      className="os-glass-popover fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg md:inset-x-auto md:bottom-4 md:right-4 md:w-96 [body:has(.bottom-bar)_&]:bottom-[calc(8.75rem+env(safe-area-inset-bottom))] md:[body:has(.bottom-bar)_&]:bottom-20"
     >
       <div className="flex items-center gap-1 pl-4 pr-1">
         <p className="min-w-0 flex-1 truncate text-sm font-bold" aria-live="polite">

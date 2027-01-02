@@ -95,11 +95,9 @@ async function pages<T>(path: string, query: CallOptions['query'], maxPages = 20
   const rows: T[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < maxPages; page++) {
-    const answer = await call<{ data: T[]; pagination: { nextCursor?: string | null; hasMore: boolean } }>(
-      'GET',
-      path,
-      { query: { ...query, limit: '100', cursor } }
-    );
+    const answer = await call<{ data: T[]; pagination: { nextCursor?: string | null; hasMore: boolean } }>('GET', path, {
+      query: { ...query, limit: '100', cursor },
+    });
     rows.push(...answer.data);
     if (!answer.pagination.hasMore || !answer.pagination.nextCursor) break;
     cursor = answer.pagination.nextCursor;
@@ -172,8 +170,7 @@ export async function findRefusals(post: unknown): Promise<string[]> {
   return answer.issues.filter((issue) => issue.severity === 'error').map((issue) => issue.message);
 }
 
-export const createPost = (post: unknown, key: string) =>
-  call<ZernioPost>('POST', '/posts', { body: post, key });
+export const createPost = (post: unknown, key: string) => call<ZernioPost>('POST', '/posts', { body: post, key });
 
 /** Cancels a post that has not gone out. Fine to repeat: it may already be gone. */
 export async function deletePost(id: string): Promise<void> {
@@ -185,8 +182,7 @@ export async function deletePost(id: string): Promise<void> {
 }
 
 /** Sends the platforms that failed again. Tried once: a repeat could start a second round. */
-export const retryPost = (id: string) =>
-  call('POST', `/posts/${encodeURIComponent(id)}/retries`, { body: {}, tries: 1 });
+export const retryPost = (id: string) => call('POST', `/posts/${encodeURIComponent(id)}/retries`, { body: {}, tries: 1 });
 
 // ---------------------------------------------------------------- files
 
@@ -275,8 +271,7 @@ const EVENTS = [
 ];
 
 /** Made from the API key, so there is no second secret to copy around. */
-const webhookSecret = () =>
-  createHmac('sha256', process.env.ZERNIO_API_KEY!).update('sea-of-blue-webhook').digest('hex');
+const webhookSecret = () => createHmac('sha256', process.env.ZERNIO_API_KEY!).update('sea-of-blue-webhook').digest('hex');
 
 interface ZernioWebhook {
   id: string;
@@ -284,8 +279,7 @@ interface ZernioWebhook {
   isActive: boolean;
 }
 
-const findWebhook = async (url: string) =>
-  (await pages<ZernioWebhook>('/webhooks', {})).find((webhook) => webhook.url === url);
+const findWebhook = async (url: string) => (await pages<ZernioWebhook>('/webhooks', {})).find((webhook) => webhook.url === url);
 
 export const hasWebhook = async (url: string) => Boolean((await findWebhook(url))?.isActive);
 

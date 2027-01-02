@@ -14,7 +14,9 @@ export const MediaView = forwardRef<
 
   if (unplayable === file.id) {
     return (
-      <div className={cn('flex flex-col items-center justify-center gap-2 bg-black p-6 text-center text-sm text-white', className)}>
+      <div
+        className={cn('flex flex-col items-center justify-center gap-2 bg-black p-6 text-center text-sm text-white', className)}
+      >
         <p>This browser cannot open {file.original_filename}.</p>
         <a href={`${href}?download=1`} className="font-semibold underline underline-offset-4">
           Download it instead

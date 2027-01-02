@@ -22,7 +22,10 @@ interface Added {
   status?: string;
 }
 
-async function add(name: string, { job = null, stage = 'other', tags = [], by = 'boss', kind = 'video', status = 'ready' }: Added = {}) {
+async function add(
+  name: string,
+  { job = null, stage = 'other', tags = [], by = 'boss', kind = 'video', status = 'ready' }: Added = {}
+) {
   const key = `originals/${name}-${Math.random()}`;
   objects.set(key, new Uint8Array([1]));
   const [row] = await sql(

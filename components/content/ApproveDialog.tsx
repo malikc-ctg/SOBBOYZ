@@ -60,7 +60,7 @@ export function ApproveDialog({
                   {platformName(target.platform)}
                   <span className="font-normal text-muted-foreground"> {accountName(target.accountId)}</span>
                 </p>
-                <p className="line-clamp-3 whitespace-pre-line break-words text-xs text-muted-foreground">
+                <p className="line-clamp-2 break-words text-xs text-muted-foreground">
                   {captionFor(content, target) || 'No caption'}
                 </p>
               </div>
@@ -77,7 +77,7 @@ export function ApproveDialog({
               onCheckedChange={(checked) => setAgreed(checked === true)}
             />
             <span>
-              I watched this post, and I agree to TikTok’s{' '}
+              I checked this post, and I agree to TikTok’s{' '}
               <a
                 href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en"
                 target="_blank"

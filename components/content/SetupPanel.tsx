@@ -71,7 +71,7 @@ export function SetupPanel() {
         {steps.map(({ done, title, how, action }) => (
           <li key={title} className="flex items-start gap-3 p-3">
             {done ? (
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-label="Done" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 [.dark_&]:text-emerald-400" aria-label="Done" />
             ) : (
               <CircleDashed className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-label="Missing" />
             )}
