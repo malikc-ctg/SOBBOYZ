@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { CalendarDays, Clock, Waves, User, ReceiptText, Briefcase, WifiOff } from 'lucide-react';
+import { UploadProvider, UploadTray } from '@/components/content/uploads';
 
 const navItems = [
   { href: '/employee', label: 'Dashboard', icon: CalendarDays },
@@ -66,7 +67,12 @@ export default function EmployeeLayout({
 
       {/* Main content */}
       <main className="flex-1 overflow-auto px-4 py-4" style={{ paddingBottom: 'max(5rem, calc(4rem + env(safe-area-inset-bottom, 0px)))' }}>
-        {children}
+        <UploadProvider>
+          {children}
+          {/* Lets the end of the page scroll out from under the list of uploads. */}
+          <div aria-hidden className="hidden h-14 [body:has([aria-label=Uploads])_&]:block" />
+          <UploadTray className="md:bottom-[calc(4rem+env(safe-area-inset-bottom))]" />
+        </UploadProvider>
       </main>
 
       {/* Bottom nav */}

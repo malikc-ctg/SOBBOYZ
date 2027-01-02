@@ -6,19 +6,24 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ApiError } from '@/lib/content/api';
+import type { LibraryFile } from '@/lib/content/library';
 import { captionFor, platformName, type PostContent } from '@/lib/content/post-rules';
 import { formatWhen } from '@/lib/content/time';
+import { Still } from './MediaView';
 import { PlatformIcon, Problem } from './parts';
 import { useFocusReturn } from './useFocusReturn';
 
 /** The last look before a post leaves the app. */
 export function ApproveDialog({
   content,
+  pictures,
   accountName,
   onClose,
   onApprove,
 }: {
   content: PostContent;
+  /** What goes out, in order: the cover photo if there is one, then the video or photos. */
+  pictures: LibraryFile[];
   accountName: (accountId: string) => string | undefined;
   onClose: () => void;
   onApprove: (confirmedTikTok: boolean) => Promise<void>;
@@ -51,6 +56,14 @@ export function ApproveDialog({
               : 'It becomes public within minutes. A post that is out can only be removed on each platform.'}
           </DialogDescription>
         </DialogHeader>
+
+        <ul className="flex gap-2 overflow-x-auto" aria-label="What goes out">
+          {pictures.map((file) => (
+            <li key={file.id} className="aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-lg border border-border">
+              <Still file={file} at={content.cover_ms} />
+            </li>
+          ))}
+        </ul>
 
         <ul className="divide-y divide-border rounded-xl border border-border">
           {content.platforms.map((target) => (

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireRole } from '@/lib/api-auth';
 import { createServiceClient } from '@/lib/supabase/server';
-import { CONTENT_ROLES, NOT_FOUND, STORAGE_MISSING, failure, isContentStaff } from '@/lib/content/access';
+import { CONTENT_ROLES, NOT_FOUND, STORAGE_MISSING, failure } from '@/lib/content/access';
 import { findAsset } from '@/lib/content/assets';
 import { isStorageConfigured, putPreview } from '@/lib/content/r2';
 
@@ -22,7 +22,10 @@ const Measures = z.object({
     .optional(),
 });
 
-/** Saves the small picture the browser made of a file, and the file's measures. Only once per file. */
+/**
+ * Saves the small picture the browser made of a file, and the file's measures. Only
+ * once per file, and only for its uploader or an admin: nobody checks that it shows the file.
+ */
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   const auth = await requireRole(CONTENT_ROLES);
   if (auth instanceof NextResponse) return auth;
@@ -39,7 +42,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
     const service = await createServiceClient();
     const asset = await findAsset(service, params.id);
     if (!asset || asset.status !== 'ready') return NOT_FOUND();
-    if (!isContentStaff(auth.role) && asset.uploaded_by !== auth.id) return NOT_FOUND();
+    if (auth.role !== 'admin' && asset.uploaded_by !== auth.id) return NOT_FOUND();
     if (asset.thumb_key) return NextResponse.json({ status: 'kept' });
 
     const key = `thumbs/${asset.id}.jpg`;

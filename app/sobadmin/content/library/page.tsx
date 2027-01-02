@@ -15,7 +15,8 @@ function setAddress(change: Record<string, string>) {
     if (value) params.set(name, value);
     else params.delete(name);
   }
-  window.history.replaceState(null, '', params.size ? `?${params}` : window.location.pathname);
+  const search = params.toString();
+  window.history.replaceState(null, '', search ? `?${search}` : window.location.pathname);
 }
 
 export default function LibraryPage() {

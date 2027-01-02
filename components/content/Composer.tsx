@@ -33,7 +33,7 @@ import { ApproveDialog } from './ApproveDialog';
 import { FilePicker, forPost, only, toggle } from './FilePicker';
 import { FileSheet } from './FileSheet';
 import { JobPermission } from './JobPermission';
-import { MediaView } from './MediaView';
+import { MediaView, Still } from './MediaView';
 import { Chips } from './fields';
 import { Picture, PlatformIcon, Problem, Section, StatusTag } from './parts';
 import { useApi } from './useApi';
@@ -572,7 +572,13 @@ export function Composer({
       </div>
 
       {asking === 'approve' && (
-        <ApproveDialog content={content} accountName={accountName} onClose={() => setAsking(null)} onApprove={approve} />
+        <ApproveDialog
+          content={content}
+          pictures={cover ? [cover, ...media] : media}
+          accountName={accountName}
+          onClose={() => setAsking(null)}
+          onApprove={approve}
+        />
       )}
 
       <Dialog open={asking === 'changes'} onOpenChange={(open) => !open && setAsking(null)}>
@@ -820,7 +826,7 @@ function Cover({
       {cover ? (
         <div className="flex items-center gap-3">
           <span className="block aspect-[3/4] w-14 overflow-hidden rounded-lg border border-border">
-            <Picture src={cover.preview_url} kind="image" />
+            <Still key={cover.id} file={cover} />
           </span>
           <p className="min-w-0 truncate text-sm">{cover.original_filename}</p>
         </div>

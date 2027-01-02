@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/content/api';
 import { savePreview } from '@/lib/content/previews';
 import type { LibraryFile } from '@/lib/content/library';
+import { useMe } from './Me';
 
 /** Reads `path` of the content API. While it reloads, the previous answer stays on screen. */
 export function useApi<T>(path: string) {
@@ -55,10 +56,12 @@ export function useSync(onNews: () => void): void {
 
 const tried = new Set<string>();
 
-/** Makes missing previews, one after the other, with whatever this browser can open. */
+/** Makes missing previews, one after the other, with whatever this browser can open. Only admins may do it for others. */
 export function useMissingPreviews(files: LibraryFile[] | undefined, onMade: (id: string) => void): void {
-  const latest = useRef({ files, onMade });
-  latest.current = { files, onMade };
+  const me = useMe();
+  const mine = files?.filter((file) => me.isAdmin || file.uploaded_by === me.id);
+  const latest = useRef({ files: mine, onMade });
+  latest.current = { files: mine, onMade };
   const here = useRef(true);
   const busy = useRef(false);
 

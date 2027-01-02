@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { api } from '@/lib/content/api';
 import type { LibraryFile } from '@/lib/content/library';
-import { byPlatform, captionFor, platformName, type ContentPost } from '@/lib/content/post-rules';
+import { byPlatform, captionFor, jobsWithoutPermission, platformName, type ContentPost } from '@/lib/content/post-rules';
 import { reachOf } from '@/lib/content/results';
 import { formatCount, legStatus, nameOfPost, timeOfPost } from '@/lib/content/status';
 import { formatWhen } from '@/lib/content/time';
@@ -34,6 +34,14 @@ const isMoving = (post: ContentPost) =>
   post.status === 'sending' ||
   post.status === 'publishing' ||
   (post.status === 'scheduled' && Date.parse(post.scheduled_for ?? '') < Date.now());
+
+/** What to do about a post whose client withdrew permission after it left the app. */
+function withoutPermission(post: ContentPost): string | null {
+  if (post.status === 'sending') return 'It is taken back once it is sent.';
+  if (post.status === 'scheduled') return 'Take it back before it goes out.';
+  const out = post.status === 'publishing' || post.targets.some((leg) => leg.status === 'published' && !leg.removed_at);
+  return out ? 'Remove it on each platform.' : null;
+}
 
 /** A post as it stands: on its way, out, or not yours to change. */
 export function PostView({
@@ -91,6 +99,8 @@ export function PostView({
   const byId = new Map(files.map((file) => [file.id, file]));
   const media = post.media_ids.flatMap((id) => byId.get(id) ?? []);
   const sources = post.source_ids.flatMap((id) => byId.get(id) ?? []);
+  const refused = ours ? jobsWithoutPermission(post, byId).map((job) => job.number) : [];
+  const advice = refused.length ? withoutPermission(post) : null;
   const when = timeOfPost(post);
 
   return (
@@ -110,6 +120,11 @@ export function PostView({
       </header>
 
       {post.last_error && <Problem>{post.last_error}</Problem>}
+      {advice && (
+        <Problem>
+          No client permission for {refused.join(', ')}. {advice}
+        </Problem>
+      )}
 
       {isAdmin && (canTakeBack || canTryAgain || ours) && (
         <div className="flex flex-wrap gap-2">

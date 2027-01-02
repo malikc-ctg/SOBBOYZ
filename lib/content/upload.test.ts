@@ -187,6 +187,10 @@ describe('who can use the library', () => {
     // An offer that has not been accepted is not an assignment.
     expect((await start(request('/x', body({ jobId: JOBS.offered })))).status).toBe(403);
     expect((await start(request('/x', body({ jobId: JOBS.allowed })))).status).toBe(200);
+    // Nor does an old one count, once the job went to somebody else.
+    const { sql } = await testDatabase();
+    await sql(`update job_offers set status = 'accepted' where job_id = $1`, [JOBS.offered]);
+    expect((await start(request('/x', body({ jobId: JOBS.offered })))).status).toBe(403);
   });
 
   it('keeps other people’s files away from a cleaner', async () => {

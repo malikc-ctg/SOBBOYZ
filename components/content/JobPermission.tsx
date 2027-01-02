@@ -107,7 +107,10 @@ export function JobPermission({
           {result && (
             <div className="space-y-4 text-sm">
               <Posts title="Taken back, now drafts" posts={result.takenBack} />
-              <Posts title="Could not be stopped" posts={result.notStopped.map(({ post, reason }) => `${post}: ${reason}`)} />
+              <Posts
+                title="Not stopped: check these yourself"
+                posts={result.notStopped.map(({ post, reason }) => `${post}: ${reason}`)}
+              />
               <Posts title="Already public: remove them on each platform yourself" posts={result.alreadyOut} />
             </div>
           )}

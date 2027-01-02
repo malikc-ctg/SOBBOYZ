@@ -1,6 +1,6 @@
 'use client';
 
-/** Uploads keep running while staff move between screens: the provider lives in the admin shell. */
+/** Uploads keep running while staff move between screens: the provider lives in the shells of the admin and cleaner apps. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, Pause, Play, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -82,7 +82,13 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       file: next.file,
       ...next.details,
       signal: controller.signal,
-      onStart: (assetId, resumed) => patch(next.key, { assetId, resumed }),
+      onStart: (assetId, resumed) =>
+        setItems((current) =>
+          current
+            // The same file chosen again goes on with the same upload, in place of its earlier entry.
+            .filter((item) => item.key === next.key || item.assetId !== assetId || item.status === 'done')
+            .map((item) => (item.key === next.key ? { ...item, assetId, resumed } : item))
+        ),
       onProgress: (uploaded) => patch(next.key, { uploaded }),
     })
       .then(({ assetId }) => {
@@ -181,7 +187,7 @@ function describe(item: Item): string {
 }
 
 /** Every file of this visit with its progress. */
-export function UploadList({ className }: { className?: string }) {
+function UploadList({ className }: { className?: string }) {
   const { items, pause, resume, cancel } = useUploads();
   return (
     <ul className={cn('divide-y divide-border', className)}>
@@ -242,8 +248,8 @@ export function UploadList({ className }: { className?: string }) {
   );
 }
 
-/** Floats over the admin screens for as long as there are uploads to show. */
-export function UploadTray() {
+/** Floats over the screens for as long as there are uploads to show. */
+export function UploadTray({ className }: { className?: string }) {
   const { items, clearDone } = useUploads();
   const [open, setOpen] = useState(true);
   if (!items.length) return null;
@@ -258,8 +264,12 @@ export function UploadTray() {
   return (
     <section
       aria-label="Uploads"
-      // Above the buttons at the lower edge of a screen that has them.
-      className="os-glass-popover fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg md:inset-x-auto md:bottom-4 md:right-4 md:w-96 [body:has(.bottom-bar)_&]:bottom-[calc(8.75rem+env(safe-area-inset-bottom))] md:[body:has(.bottom-bar)_&]:bottom-20"
+      className={cn(
+        'os-glass-popover fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg md:inset-x-auto md:bottom-4 md:right-4 md:w-96',
+        // Above the buttons at the lower edge of a screen that has them.
+        '[body:has(.bottom-bar)_&]:bottom-[calc(8.75rem+env(safe-area-inset-bottom))] md:[body:has(.bottom-bar)_&]:bottom-20',
+        className
+      )}
     >
       <div className="flex items-center gap-1 pl-4 pr-1">
         <p className="min-w-0 flex-1 truncate text-sm font-bold" aria-live="polite">

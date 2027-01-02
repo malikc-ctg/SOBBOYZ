@@ -169,14 +169,18 @@ describe('previews', () => {
     expect(objects.get(`thumbs/${id}.jpg`)).toHaveLength(1003);
   });
 
-  it('takes only small JPEG pictures, from people who may see the file', async () => {
+  it('takes only small JPEG pictures, and only from the uploader or an admin', async () => {
     const id = await add('a.mov');
     expect((await send(id, Buffer.from('<html>'))).status).toBe(400);
     expect((await send(id, jpeg(600_000))).status).toBe(400);
     expect((await send(id, jpeg(), '?width=-1&height=5')).status).toBe(400);
-    signIn('cleaner');
-    expect((await send(id, jpeg())).status).toBe(404);
+    for (const person of ['cleaner', 'rep'] as const) {
+      signIn(person);
+      expect((await send(id, jpeg())).status).toBe(404);
+    }
     signIn('shopper');
     expect((await send(id, jpeg())).status).toBe(403);
+    signIn('second');
+    expect(await (await send(id, jpeg())).json()).toEqual({ status: 'saved' });
   });
 });

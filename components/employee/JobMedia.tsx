@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { Download } from 'lucide-react';
 import { Picture, Problem, Overlay } from '@/components/content/parts';
-import { UploadList, UploadProvider, usable, useUploads } from '@/components/content/uploads';
+import { usable, useUploads } from '@/components/content/uploads';
 import { useApi } from '@/components/content/useApi';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,17 +15,15 @@ const STAGES: Stage[] = ['before', 'during', 'after'];
 /** Full-quality videos and photos of one job, for the cleaner who works it. */
 export function JobMedia({ jobId }: { jobId: string }) {
   return (
-    <UploadProvider>
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base font-bold">Videos and photos</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Uploader jobId={jobId} />
-          <Files jobId={jobId} />
-        </CardContent>
-      </Card>
-    </UploadProvider>
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base font-bold">Videos and photos</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Uploader jobId={jobId} />
+        <Files jobId={jobId} />
+      </CardContent>
+    </Card>
   );
 }
 
@@ -69,7 +67,6 @@ function Uploader({ jobId }: { jobId: string }) {
         If an upload is interrupted, choose the same file again and it continues where it stopped. On iPhone, pick from Files: the
         Photo Library can convert a video, which restarts the upload.
       </p>
-      <UploadList />
     </div>
   );
 }
@@ -77,8 +74,11 @@ function Uploader({ jobId }: { jobId: string }) {
 function Files({ jobId }: { jobId: string }) {
   const { arrived } = useUploads();
   const { data, error, reload } = useApi<{ files: LibraryFile[] }>(`/assets?jobId=${jobId}`);
+  const seen = useRef(arrived);
   useEffect(() => {
-    if (arrived) void reload();
+    if (seen.current === arrived) return;
+    seen.current = arrived;
+    void reload();
   }, [arrived, reload]);
 
   if (error) return <Problem>{error}</Problem>;

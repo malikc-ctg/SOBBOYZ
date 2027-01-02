@@ -10,7 +10,7 @@ export function isContentStaff(role: string): boolean {
   return role === 'admin' || role === 'sales';
 }
 
-/** True when the cleaner works this job. An offer they have not accepted does not count. */
+/** True when the cleaner works this job. Accepting an offer assigns the job, so the offer itself does not count. */
 export async function isAssignedToJob(
   service: SupabaseClient,
   user: { id: string; email?: string | null },
@@ -27,17 +27,7 @@ export async function isAssignedToJob(
   if (!job) return false;
   if (job.assigned_employee_id === employeeId) return true;
   if (job.assigned_employee_ids?.includes(employeeId)) return true;
-  if ((await crewJobIds(service, employeeId)).includes(jobId)) return true;
-
-  const { data: offer } = await service
-    .from('job_offers')
-    .select('id')
-    .eq('job_id', jobId)
-    .eq('employee_id', employeeId)
-    .eq('status', 'accepted')
-    .limit(1)
-    .maybeSingle();
-  return Boolean(offer);
+  return (await crewJobIds(service, employeeId)).includes(jobId);
 }
 
 /** An expected refusal, worded for the person on screen. */
