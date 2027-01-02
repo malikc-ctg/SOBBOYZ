@@ -6,7 +6,8 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { ContentError, NOT_FOUND, failure, isId } from '@/lib/content/access';
 import { filesById } from '@/lib/content/library';
 import { PostInput } from '@/lib/content/post-input';
-import { deleteDraft, findPost, isEditable, saveDraft } from '@/lib/content/posts';
+import { isEditable } from '@/lib/content/post-rules';
+import { deleteDraft, findPost, saveDraft } from '@/lib/content/posts';
 import { toCards } from '@/lib/content/views';
 
 export const dynamic = 'force-dynamic';

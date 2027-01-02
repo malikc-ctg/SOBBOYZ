@@ -1,7 +1,8 @@
 /** A client's yes or no to marketing use of the footage of their job. Server only. */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ContentError } from './access';
-import { POST_COLUMNS, takeBack, type ContentPost } from './posts';
+import type { ContentPost } from './post-rules';
+import { POST_COLUMNS, takeBack } from './posts';
 
 export interface ConsentResult {
   /** Posts that had not gone out and were turned back into drafts. */

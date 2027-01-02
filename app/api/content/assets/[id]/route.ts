@@ -6,7 +6,8 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { ContentError, NOT_FOUND, failure, isId } from '@/lib/content/access';
 import { STAGES, cleanTags } from '@/lib/content/files';
 import { filesById } from '@/lib/content/library';
-import { POST_COLUMNS, type ContentPost } from '@/lib/content/posts';
+import type { ContentPost } from '@/lib/content/post-rules';
+import { POST_COLUMNS } from '@/lib/content/posts';
 import { removeDeletedFiles } from '@/lib/content/sync';
 
 export const dynamic = 'force-dynamic';

@@ -21,6 +21,9 @@ import {
   Map,
   type LucideIcon,
   Clapperboard,
+  CalendarDays,
+  Film,
+  BarChart3,
 } from 'lucide-react';
 
 export type WorkspaceId = 'dispatch' | 'sales' | 'workforce' | 'finance' | 'content';
@@ -292,9 +295,9 @@ export const WORKSPACES: WorkspaceConfig[] = [
   },
   {
     id: 'content',
-    name: 'Content Library',
+    name: 'Content Studio',
     shortName: 'Content',
-    tagline: 'Job videos & photos for marketing',
+    tagline: 'Job footage, social posts & results',
     shortcut: '5',
     defaultHref: '/sobadmin/content',
     icon: Clapperboard,
@@ -302,12 +305,38 @@ export const WORKSPACES: WorkspaceConfig[] = [
     badgeBgClass: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
     items: [
       {
-        id: 'content-library',
+        id: 'content-overview',
         href: '/sobadmin/content',
+        label: 'Overview',
+        description: 'What needs you, the next two weeks & what did best',
+        icon: Clapperboard,
+        exact: true,
+        group: 'Content',
+      },
+      {
+        id: 'content-library',
+        href: '/sobadmin/content/library',
         label: 'Media Library',
         shortLabel: 'Library',
-        description: 'Upload and keep original videos and photos',
-        icon: Clapperboard,
+        description: 'Original videos & photos by job, stage and tag',
+        icon: Film,
+        group: 'Content',
+      },
+      {
+        id: 'content-posts',
+        href: '/sobadmin/content/posts',
+        label: 'Posts & Calendar',
+        shortLabel: 'Posts',
+        description: 'Write, approve & schedule posts for every platform',
+        icon: CalendarDays,
+        group: 'Content',
+      },
+      {
+        id: 'content-performance',
+        href: '/sobadmin/content/performance',
+        label: 'Performance',
+        description: 'Views, reach & engagement per post and per clip',
+        icon: BarChart3,
         group: 'Content',
       },
     ],

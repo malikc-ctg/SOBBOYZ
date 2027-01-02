@@ -54,6 +54,7 @@ export async function runSync(service: SupabaseClient, minAgeMinutes: number): P
     () => syncResults(service, since(90)),
     () => alertFailures(service),
     () => removeDeletedFiles(service),
+    () => removeBlankDrafts(service),
   ];
   let problem: string | null = null;
   for (const step of steps) {
@@ -227,7 +228,22 @@ export async function alertFailures(service: SupabaseClient): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------- deleted files
+// ---------------------------------------------------------------- tidying up
+
+/** Drafts that were opened and never written in. The screens hide them until then. */
+async function removeBlankDrafts(service: SupabaseClient): Promise<void> {
+  const { error } = await service
+    .from('content_posts')
+    .delete()
+    .eq('origin', 'app')
+    .eq('status', 'draft')
+    .eq('title', '')
+    .eq('caption', '')
+    .eq('media_ids', '{}')
+    .eq('source_ids', '{}')
+    .lt('created_at', daysAgo(1).toISOString());
+  if (error) throw error;
+}
 
 /** Removes the stored files of deleted items. Until that worked, the next sync tries again. */
 export async function removeDeletedFiles(service: SupabaseClient): Promise<void> {

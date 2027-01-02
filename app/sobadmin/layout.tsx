@@ -18,6 +18,7 @@ import { AdminHeader } from '@/components/admin/layout/AdminHeader';
 import { SobOsLaunchpad } from '@/components/admin/layout/SobOsLaunchpad';
 import { MobileBottomNav } from '@/components/admin/layout/MobileBottomNav';
 import { OsBackdropLayer } from '@/components/shared/OsBackdropLayer';
+import { UploadProvider, UploadTray } from '@/components/content/uploads';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function AdminShellSkeleton() {
@@ -423,8 +424,11 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <Suspense fallback={<AdminShellSkeleton />}>
-      <AdminLayoutInner>{children}</AdminLayoutInner>
-    </Suspense>
+    <UploadProvider>
+      <Suspense fallback={<AdminShellSkeleton />}>
+        <AdminLayoutInner>{children}</AdminLayoutInner>
+      </Suspense>
+      <UploadTray />
+    </UploadProvider>
   );
 }

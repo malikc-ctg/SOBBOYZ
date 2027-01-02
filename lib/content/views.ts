@@ -1,7 +1,8 @@
 /** What the content screens read: posts with a picture, the home page and the results. Server only. */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { filesById, searchLibrary, type LibraryFile } from './library';
-import { POST_COLUMNS, type ContentPost } from './posts';
+import { isBlank, type ContentPost } from './post-rules';
+import { POST_COLUMNS } from './posts';
 import { findStandouts, type Standout } from './results';
 import { addDays, fromToronto, torontoDay } from './time';
 
@@ -28,6 +29,8 @@ export async function toCards(service: SupabaseClient, posts: ContentPost[]): Pr
   }));
 }
 
+const written = (rows: unknown[] | null) => ((rows ?? []) as ContentPost[]).filter((post) => !isBlank(post));
+
 /** Posts that go out, or went out, between two moments. */
 export async function postsBetween(service: SupabaseClient, from: Date, to: Date): Promise<PostCard[]> {
   const within = (column: string) => `and(${column}.gte.${from.toISOString()},${column}.lt.${to.toISOString()})`;
@@ -37,7 +40,7 @@ export async function postsBetween(service: SupabaseClient, from: Date, to: Date
     .or(`${within('scheduled_for')},${within('published_at')}`)
     .order('scheduled_for');
   if (error) throw error;
-  return toCards(service, (data ?? []) as unknown as ContentPost[]);
+  return toCards(service, written(data));
 }
 
 /** Posts someone has to do something about: ours that are not on their way, and recent failures. */
@@ -53,7 +56,7 @@ export async function waitingPosts(service: SupabaseClient): Promise<PostCard[]>
     .order('created_at', { ascending: false })
     .limit(100);
   if (error) throw error;
-  return toCards(service, (data ?? []) as unknown as ContentPost[]);
+  return toCards(service, written(data));
 }
 
 export async function publishedSince(service: SupabaseClient, since: Date): Promise<PostCard[]> {

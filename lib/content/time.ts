@@ -41,6 +41,26 @@ export function addDays(day: string, count: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** 0 for Sunday to 6 for Saturday. */
+export const weekday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
+
+/** Every day of the weeks a YYYY-MM month touches, from a Sunday to a Saturday. */
+export function monthGrid(month: string): string[] {
+  const first = `${month}-01`;
+  const start = addDays(first, -weekday(first));
+  const days: string[] = [];
+  for (let day = start; day.slice(0, 7) <= month || weekday(day) !== 0; day = addDays(day, 1)) days.push(day);
+  return days;
+}
+
+/** When a post for this day goes out unless someone says otherwise: 6 PM, or in an hour if that is later. */
+export function suggestTime(day: string, now = new Date()): Date {
+  const quarter = 15 * 60_000;
+  const soon = new Date(Math.ceil((now.getTime() + 60 * 60_000) / quarter) * quarter);
+  const evening = fromToronto(day, '18:00');
+  return evening > soon ? evening : soon;
+}
+
 /** Formats a YYYY-MM-DD day, for example "Mon, Jan 5". */
 export const formatDay = (day: string, options: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }) =>
   new Intl.DateTimeFormat('en-CA', { ...options, timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));

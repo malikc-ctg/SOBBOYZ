@@ -30,7 +30,7 @@ const EXISTING = `
   create table public.job_cleaners (job_id uuid references public.jobs(id), cleaner_id uuid, employee_id uuid);
   create table public.audit_logs (
     id uuid primary key default gen_random_uuid(), actor_id uuid, actor_email text, actor_role text, action text not null,
-    entity_type text not null, entity_id text, old_values jsonb, new_values jsonb, ip_address text, user_agent text,
+    entity_type text not null, entity_id uuid, old_values jsonb, new_values jsonb, ip_address text, user_agent text,
     metadata jsonb, created_at timestamptz default now()
   );
 `;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, formatWhen, fromToronto, torontoDay, torontoTime } from './time';
+import { addDays, formatWhen, fromToronto, monthGrid, suggestTime, torontoDay, torontoTime, weekday } from './time';
 
 describe('Toronto time', () => {
   it('turns a typed day and time into the right moment, summer and winter', () => {
@@ -25,6 +25,27 @@ describe('Toronto time', () => {
       // One hour exists twice in November; either reading of it is correct.
       if (back !== at) expect([day, Math.abs(back - at)]).toEqual(['2027-11-07', 3_600_000]);
     }
+  });
+
+  it('lays a month out in whole weeks from Sunday to Saturday', () => {
+    for (const month of ['2026-02', '2027-01', '2027-02', '2027-05', '2027-08', '2028-02', '2027-12']) {
+      const days = monthGrid(month);
+      expect(days.length % 7).toBe(0);
+      expect([weekday(days[0]), weekday(days[days.length - 1])]).toEqual([0, 6]);
+      const last = addDays(addDays(`${month}-28`, 4).slice(0, 8) + '01', -1);
+      expect(days).toContain(`${month}-01`);
+      expect(days).toContain(last);
+      // No week without a day of the month itself.
+      expect(days[6] >= `${month}-01` && days[days.length - 7] <= last).toBe(true);
+    }
+    expect(monthGrid('2026-02')).toHaveLength(28);
+  });
+
+  it('suggests six in the evening, or an hour from now when that is later', () => {
+    const noon = new Date('2027-01-05T17:00:00Z');
+    expect(suggestTime('2027-01-05', noon).toISOString()).toBe('2027-01-05T23:00:00.000Z');
+    expect(suggestTime('2027-01-06', noon).toISOString()).toBe('2027-01-06T23:00:00.000Z');
+    expect(suggestTime('2027-01-05', new Date('2027-01-05T22:50:00Z')).toISOString()).toBe('2027-01-06T00:00:00.000Z');
   });
 
   it('counts days and shows a moment', () => {

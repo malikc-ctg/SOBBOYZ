@@ -26,6 +26,14 @@ export interface PostTarget {
   tiktok?: { comments: boolean; duets: boolean; stitches: boolean; ownBrand: boolean };
 }
 
+/** An account as a fresh post addresses it. */
+export const newTarget = (platform: Platform, accountId: string): PostTarget => ({
+  platform,
+  accountId,
+  caption: null,
+  ...(platform === 'tiktok' && { tiktok: { comments: true, duets: true, stitches: true, ownBrand: false } }),
+});
+
 export interface PostContent {
   title: string;
   caption: string;
@@ -37,6 +45,60 @@ export interface PostContent {
   no_client_footage: boolean;
   scheduled_for: string | null;
 }
+
+export type PostStatus =
+  | 'draft'
+  | 'in_review'
+  | 'changes_requested'
+  | 'sending'
+  | 'scheduled'
+  | 'publishing'
+  | 'published'
+  | 'partial'
+  | 'failed'
+  | 'cancelled';
+
+export interface ContentPost extends PostContent {
+  id: string;
+  origin: 'app' | 'zernio' | 'outside';
+  status: PostStatus;
+  version: number;
+  review_note: string | null;
+  submitted_at: string | null;
+  approved_at: string | null;
+  sending_started_at: string | null;
+  zernio_post_id: string | null;
+  published_at: string | null;
+  thumbnail_url: string | null;
+  last_error: string | null;
+  created_at: string;
+  targets: {
+    platform: string;
+    account_id: string;
+    status: string;
+    url: string | null;
+    published_at: string | null;
+    removed_at: string | null;
+    error: string | null;
+    metrics: Record<string, number | null> | null;
+    metrics_synced_at: string | null;
+  }[];
+}
+
+export const OPEN: PostStatus[] = ['draft', 'in_review', 'changes_requested', 'failed', 'cancelled'];
+
+/** Still ours to change: nothing of it exists in Zernio. */
+export const isEditable = (post: Pick<ContentPost, 'origin' | 'status' | 'zernio_post_id'>) =>
+  post.origin === 'app' && !post.zernio_post_id && OPEN.includes(post.status);
+
+/** A draft nobody wrote anything in, for example because "New post" was pressed by mistake. */
+export const isBlank = (post: ContentPost) =>
+  post.origin === 'app' &&
+  post.status === 'draft' &&
+  !post.title &&
+  !post.caption &&
+  !post.media_ids.length &&
+  !post.source_ids.length;
 
 /** The parts of a library file that decide whether it can be posted. */
 export interface PostFile {
@@ -197,7 +259,7 @@ export function describeForZernio(
     youtube: () => ({ title, visibility: 'public', madeForKids: false, thumbnailUrl }),
   };
 
-  // Through JSON, so that a retry sends exactly the bytes stored after the first try.
+  // Through JSON, which leaves out everything undefined.
   return JSON.parse(
     JSON.stringify({
       content: post.caption,

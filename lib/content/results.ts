@@ -18,7 +18,7 @@ export interface Totals {
 const value = (metrics: Metrics, name: string) => metrics?.[name] ?? 0;
 
 /** TikTok sends 0 where it has no reach to report: nobody reached, yet viewed, cannot be true. */
-const reachOf = (metrics: Metrics) =>
+export const reachOf = (metrics: Metrics) =>
   metrics?.reach == null || (metrics.reach === 0 && value(metrics, 'views') > 0) ? null : metrics.reach;
 
 export function totalsOf(targets: Measured[]): Totals {

@@ -13,12 +13,16 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { ContentError, isRuleError } from './access';
 import { filesById } from './library';
 import {
+  OPEN,
   describeForZernio,
   findProblems,
+  isEditable,
   jobsWithoutPermission,
   platformName,
+  type ContentPost,
   type PostContent,
   type PostFile,
+  type PostStatus,
 } from './post-rules';
 import { openObject } from './r2';
 import {
@@ -34,45 +38,6 @@ import {
   sendFile,
   type ZernioPost,
 } from './zernio';
-
-export type PostStatus =
-  | 'draft'
-  | 'in_review'
-  | 'changes_requested'
-  | 'sending'
-  | 'scheduled'
-  | 'publishing'
-  | 'published'
-  | 'partial'
-  | 'failed'
-  | 'cancelled';
-
-export interface ContentPost extends PostContent {
-  id: string;
-  origin: 'app' | 'zernio' | 'outside';
-  status: PostStatus;
-  version: number;
-  review_note: string | null;
-  submitted_at: string | null;
-  approved_at: string | null;
-  sending_started_at: string | null;
-  zernio_post_id: string | null;
-  published_at: string | null;
-  thumbnail_url: string | null;
-  last_error: string | null;
-  created_at: string;
-  targets: {
-    platform: string;
-    account_id: string;
-    status: string;
-    url: string | null;
-    published_at: string | null;
-    removed_at: string | null;
-    error: string | null;
-    metrics: Record<string, number | null> | null;
-    metrics_synced_at: string | null;
-  }[];
-}
 
 /** What the screens see. The sending details stay on the server. */
 export const POST_COLUMNS = `id, origin, status, version, title, caption, platforms, media_ids, source_ids,
@@ -91,12 +56,6 @@ interface Outgoing extends PostContent {
   sending_started_at: string;
   last_error: string | null;
 }
-
-const OPEN: PostStatus[] = ['draft', 'in_review', 'changes_requested', 'failed', 'cancelled'];
-
-/** Still ours to change: nothing of it exists in Zernio. */
-export const isEditable = (post: Pick<ContentPost, 'origin' | 'status' | 'zernio_post_id'>) =>
-  post.origin === 'app' && !post.zernio_post_id && OPEN.includes(post.status);
 
 const LATE_MS = 60 * 60_000;
 const ABANDONED_MS = 10 * 60_000;
